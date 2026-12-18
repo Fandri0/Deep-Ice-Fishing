@@ -143,3 +143,111 @@ h3{font-size:16px;color:#80edff;margin:16px 0 7px}
  #training>span{margin-top:0}#training #hit{padding:6px 4px}#training #leaveTrain{padding:7px 12px}
  #ui.busy #tools button:not(#pause){display:none}
 }
+
+@font-face{font-family:Rubik;src:url(fonts/rubik-cyr.woff2);unicode-range:U+0400-052F;font-weight:100 950}
+@font-face{font-family:Rubik;src:url(fonts/rubik-latin.woff2);unicode-range:U+0000-024F;font-weight:100 950}
+body{font-family:Rubik,Arial,sans-serif;-webkit-touch-callout:none}
+nav.left{left:var(--gap);right:auto}
+.art{width:39px;height:36px}
+.wallet .art{width:32px;height:32px}
+#goal{display:flex;align-items:center;gap:7px;max-width:min(400px,78vw)}
+#goal svg{flex:none;width:22px;height:22px}
+.head h2{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:clamp(16px,4vw,21px)}
+.head h2 svg{width:30px}
+.preview{width:64px;height:50px;object-fit:contain;flex:none;filter:drop-shadow(0 3px 1px #04143666)}
+.desc{flex:auto}
+.collection{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}
+.species{border-radius:14px;background:#082446a1;text-align:center;display:flex;align-items:center;flex-direction:column;justify-content:space-between;font-size:13px;border:1px solid #679fe94d;gap:3px;padding:8px 3px}
+.species b{color:#86e7ff}.species span{font-size:11px;color:#cadfff}
+.species svg{width:14px;height:14px;vertical-align:middle}
+.species .preview{width:100%;height:64px}
+.species:not(.known) img,#catchBadge.next img{filter:brightness(.13) drop-shadow(0 0 2px #99ffff)}
+.known{background:#1d6f976e;border-color:#76dfec87}
+.known span,.equipped{color:#85ffce}
+.equipped{display:flex;align-items:center;font-size:13px}
+#ui #stick{display:none}.touch #ui #stick{display:block}
+#ui:not(.busy) #tools{gap:6px}
+#action .row #pull{min-width:min(200px,70vw);font-size:clamp(15px,2.4vmin,22px);white-space:normal;line-height:1.15}
+#action.fishing .row #pull{min-width:0}
+#action:not(.fishing) #pull{max-width:min(450px,92vw)}
+.green{background:linear-gradient(#6ff596,#10b557 74%);text-shadow:0 2px 0 #046834;box-shadow:inset 0 3px 1px #ffffff77,inset 0 -4px #00733366,0 4px 0 #0b3152,0 6px 12px #1637634a}
+#signal{font-size:clamp(13px,2.06vmin,17px);max-width:95vw}
+#action.summon #pull{background:linear-gradient(#ffe676,#ff9624);color:#08294e;text-shadow:none}
+#action.warning #signal,#tags .locked{color:#ffe187;border-color:#ffc343}
+#action.danger #signal{color:#fff3e1;border-color:#ff8c77;background:#a6223a}
+#action.danger #pull{background:linear-gradient(#ff8172,#c52c39);text-shadow:0 2px #85223e}
+#loadLine{display:flex;align-items:center;gap:10px;font-size:13px;margin-top:3px}
+#loadLine .bar{flex:1}
+#stress{height:100%;transform-origin:left;background:#ffd04b;border-radius:20px}
+#meter.hot #stress{background:#ff5642}
+#meter.hot #loadValue{color:#ff907a}
+#aimPad{position:relative;width:min(78vw,360px);height:44px;overflow:hidden;pointer-events:auto;touch-action:none;cursor:crosshair}
+#aimPad::before{content:'';position:absolute;inset:calc(50% - 1px) 0;background:#5096c3}
+#aimBand,#sight{position:absolute;top:50%;transform:translate(-50%,-50%)}
+#aimBand{height:84%;width:32%;background:#35e5b176;border:2px solid #81ffc5;border-radius:10px}
+#sight{height:29px;width:10px;background:#fff3a7;border:2px solid #633800;border-radius:6px}
+#catchBadge{position:absolute;left:var(--gap);top:calc(var(--top) + 122px);border-radius:50%;padding:4px;box-shadow:0 0 0 3px #153554,0 3px 12px #16355085}
+#catchBadge img{display:block;width:74px;height:74px}
+#catchBadge.bend img{transform:rotate(-23deg) scale(1.05)}
+#catchBadge.bend{border-color:#ffb937}
+#record{position:absolute;top:calc(var(--top) + clamp(38px,6.7vw,80px));left:50%;transform:translateX(-50%);background:#14406d;padding:5px 13px;border-radius:16px;color:#ffef83}
+#name{max-width:94vw;white-space:normal;font-size:clamp(22px,6.5vmin,52px)}
+#weight{font-size:clamp(13px,2.1vmin,18px)}
+#result .row{max-width:96vw;justify-content:center;flex-wrap:wrap}
+#result .row button{white-space:normal}
+#trainBars{min-width:56px}
+#trainReward{margin:0}
+#track::before{content:'';position:absolute;inset:0 44%;background:#ffda46}
+#team{position:absolute;right:var(--gap);top:calc(var(--top) + 54px);padding:4px 10px;font-size:12px;pointer-events:auto}
+#team button{padding:5px;font-size:12px;margin-left:4px}
+#loading{width:90vw}
+@media(max-width:770px){
+ #name{top:calc(var(--top) + 44px);line-height:1.07;font-size:clamp(19px,6vw,32px)}
+ #record{top:calc(var(--top) + 90px);font-size:13px}
+ #catchBadge img{width:45px;height:45px}#catchBadge{top:calc(var(--top) + 102px)}
+ .art{width:31px;height:30px}.wallet .art{width:25px;height:25px}
+ .collection .species{font-size:12px}.preview{width:46px;height:40px}
+ #goal{max-width:calc(100% - var(--gap)*2)}
+ #goal .art{width:18px;height:18px}
+ .entry{flex-wrap:wrap}.entry .desc{flex:1 1 32%}
+ #team{top:auto;bottom:calc(var(--bottom) + 116px)}
+}
+@media(max-height:510px){
+ #meter{padding:4px 10px}#loadLine{margin:0}#aimPad{height:31px}
+ #catchBadge{top:var(--top)}#catchBadge img{width:42px;height:42px}
+ #name{font-size:25px;top:var(--top)}#record{top:calc(var(--top) + 36px)}
+ #goal{max-width:52vw;top:var(--top);left:50%;transform:translateX(-50%);width:max-content}
+ #action .row #pull{padding:8px 14px}#depthControl{height:57vh}
+ .docked section{max-height:54vh}#signal{padding:4px 9px}
+}
+@media(max-width:380px){
+ .wallet{padding:5px;max-width:calc(100% - 145px);gap:4px;font-size:14px}
+ .docked .tabs button,.entry button{font-size:11px;padding:7px 4px}
+ .docked .tabs{gap:4px}.entry .preview{width:38px}
+ #stick{scale:.54}.touch #cast{min-width:130px}
+ #result .row button{padding:8px 5px}
+}
+#catchBadge{width:84px;height:84px;background:transparent;padding:0;display:grid;place-items:center}
+#catchBadge.next{background:#236e9b}
+#catchBadge.bend{border-width:3px}
+#action>#signal{line-height:1.22}
+#action.summon.warning #pull{box-shadow:0 0 0 4px #fff,0 0 25px #ffe33a}
+#ui[data-mode=sink] #meter{animation:dive .36s ease-out}
+@keyframes dive{from{opacity:0}to{opacity:1}}
+@media(max-width:770px),(max-height:510px){
+ #catchBadge{width:54px;height:54px}
+ #action:not(.fishing) #pull{font-size:clamp(14px,3.8vw,18px)}
+}
+@media(min-width:771px) and (max-width:840px){
+ #ui.busy #tools button:not(#pause){display:none}
+}
+@media(max-height:510px) and (max-width:690px){
+ #goal{top:calc(var(--top) + 47px);max-width:60vw}
+ #ui[data-mode=free] #tools{top:var(--top)}
+ #prompt{bottom:calc(var(--bottom) + 89px)}
+}
+@media(max-height:395px){
+ #action .row #pull{font-size:14px}
+ #signal{font-size:12px}
+ #goal{font-size:11px;padding:4px 8px}
+}

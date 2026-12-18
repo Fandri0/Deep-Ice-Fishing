@@ -1,7 +1,8 @@
 import * as T from 'three'
 import {halo,mesh,segment,texture} from '../game/world.mjs'
-import {fish,names} from '../game/catalog.mjs'
-import {school,stock,nearby,fishDepth} from './rules.mjs'
+import {fish} from './species.mjs'
+import {names,meters,condition,mobile} from './i18n.mjs'
+import {school,stock,nearby,blocked,floes} from './rules.mjs'
 
 // Water is drawn straight to the display. The gradients below are in sRGB.
 function waterLight(scene){
@@ -18,11 +19,15 @@ function waterLight(scene){
         vec3 high=mix(vec3(.03,.91,.97),vec3(.06,.63,1.),twilight);
         high=mix(high,vec3(.42,.36,.99),abyss);
         low=mix(low,vec3(.16,.045,.42),abyss);
+        float trench=smoothstep(98.,120.,depth);
+        high=mix(high,vec3(.11,.35,.59),trench);
+        low=mix(low,vec3(.035,.013,.21),trench);
         float u=v.y*.87+.06;
         vec3 c=mix(low,high,u);
         // Sunbeams appear to diverge from the opening above.
         float ray=p.x/(1.-min(y,0.)*.022)-p.y*.13;
         float t=clock*.31;
+        c+=trench*vec3(.02,.53,.42)*pow(max(0.,cos(p.x*.62+sin(y*.43)+t)),6.)*.37;
         float r=ray+.095*sin(ray*2.4+t)+.21*sin(ray*.93-t);
         float light=pow(.5+.5*cos(r*1.72),5.);
         light+=.32*pow(.5+.5*cos(ray*4.72+t),9.);
@@ -42,7 +47,7 @@ function waterLight(scene){
   }
 }
 
-// Fixed pools keep the canyon continuous even below the first 60 m.
+// Batch static scenery once. Each depth zone uses a distinct silhouette.
 function canyon(scene,rand){
   const dodeca=new T.DodecahedronGeometry(1),prism=new T.CylinderGeometry(.46,1,1,5)
   const material=new T.MeshLambertMaterial({flatShading:true})
@@ -124,6 +129,34 @@ function canyon(scene,rand){
     const next=deep.clone();scene.add(next)
     sides.push({s,top,deep,next})
   }
+  const decor=batch()
+  for(const s of [-1,1]){
+    for(let i=0;i<5;i++){
+      const x=s*(2.9+i%2*.9), y=-21-i*4
+      decor.add(prism,0x184064,x,y,-3,.29,7,.17*s)
+      for(let j=0;j<4;j++){
+        decor.add(prism,0x246486,x-.55*s,y+1.4-j*1.1,-3,.15,2.1,s*.87)
+        decor.add(dodeca,0x46c9b3,x-1.42*s,y+2-j*1.1,-3,.65,.25,s*.11)
+      }
+    }
+    for(let d=46;d<100;d+=14)for(let k=0;k<6;k++){
+      const a=k*.28
+      decor.add(dodeca,k%2?0x6694dd:0x8ddbf7,s*3.94*Math.cos(a),-d+3.46*Math.sin(a),-3,.6,1.02,s*a)
+    }
+    for(let j=0;j<40;j++){
+      const y=-104-rand()*98,x=s*(.9+rand()*3.2)
+      const col=j%3?0x13ffdb:0xec8dff
+      decor.add(dodeca,col,x,y,-2,.25,.19)
+      for(let k=0;k<3;k++)decor.add(prism,col,x+(k-1)*.095,y-.35,-2,.029,.64+rand()*.32,.12*(k-1))
+    }
+  }
+  decor.finish()
+  const obstacle=batch()
+  for(const [d,x] of floes){
+    obstacle.add(dodeca,0xb5f5ff,x,-d,.15,1,.62)
+    obstacle.add(dodeca,0xeaffff,x-.12,-d+.24,.15,.69,.4)
+  }
+  obstacle.finish()
   return (w,y)=>{
     const tile=Math.max(0,Math.floor((-y-75)/30))
     for(const {s,top,deep,next} of sides){
@@ -142,7 +175,7 @@ function bubbles(scene,rand){
     c.fillStyle='white';c.beginPath();c.arc(78,71,23,0,Math.PI*2);c.fill()
   })
   const groups=[4,8,14].map((size,i)=>{
-    const dots=new Float32Array([260,83,29][i]*3)
+    const dots=new Float32Array((mobile?[106,33,12]:[260,83,29])[i]*3)
     for(let j=0;j<dots.length;j+=3)dots.set([rand()*18-9,rand()*30-15,-.6],j)
     const geo=new T.BufferGeometry()
     geo.setAttribute('position',new T.BufferAttribute(dots,3))
@@ -176,9 +209,18 @@ function tackle(scene,hook){
   const line=mesh(scene,cylinder,null,0,0,0,new T.MeshBasicMaterial({color:0xfaffff}))
   const shade=mesh(scene,cylinder,null,0,0,0,ink)
   const glow=halo(scene,0,0,0,0xffb326,2.6)
+  const ticks=new T.InstancedMesh(new T.BoxGeometry(.20,.03,.04),ink,16)
+  ticks.frustumCulled=false;scene.add(ticks)
+  const tick=new T.Matrix4()
   const top=new T.Vector3(),end=new T.Vector3()
   return (run,pixel)=>{
     hook.position.set(run.x-.24,-run.depth+.78,2)
+    for(let i=0;i<16;i++){
+      const depth=Math.floor(run.depth)-i
+      const x=(run.x-.24)*(depth+18)/(run.depth+17.22)
+      ticks.setMatrixAt(i,tick.makeTranslation(x,depth>0?-depth:20,-.94))
+    }
+    ticks.instanceMatrix.needsUpdate=true
     top.set(0,18,-1)
     segment(line,top,end.copy(hook.position).setZ(-1),Math.max(pixel*.94,.014))
     segment(shade,top.setZ(-1.32),end.setZ(-1.32),Math.max(pixel*1.65,.028))
@@ -201,10 +243,10 @@ export function underwater(assets,labels){
     mixer.clipAction(Object.values(m.clips)[0].getClip()).play()
     scene.add(model)
     const size=new T.Box3().setFromObject(model,true).getSize(new T.Vector3())
-    const length=i<3?2.34:2.88
+    const length=stock[i].rarity===4?4.1:stock[i].rarity<2?2.34:2.88
     model.scale.setScalar(length/size.x)
     const tag=document.createElement('span')
-    labels.append(tag);tag.textContent=names[id]+'  ·  '+depth+' м'
+    labels.append(tag)
     return {model,mixer,tag,side,depth,length,height:size.y*length/size.x}
   })
   // Leave room for the depth slider and the actions, including in landscape.
@@ -261,24 +303,27 @@ export function underwater(assets,labels){
     const offset=T.MathUtils.smoothstep(run.limit-run.depth,0,Math.min(h*.64,run.limit))
     const start=Math.max(.34,margins.top/innerHeight+.18)
     const end=Math.min(.61,margins.bottom/innerHeight-.095)
-    const y=-run.depth+h*(T.MathUtils.lerp(end,start,offset)-.5),target=nearby(run)
+    const y=-run.depth+Math.max(0,1-run.time*2)*2+h*(T.MathUtils.lerp(end,start,offset)-.5),target=nearby(run)
     Object.assign(camera,{left:-w/2,right:w/2,top:h/2,bottom:-h/2})
     camera.position.set(-Math.max(0,margins.left*w/innerWidth-1),y,15);camera.updateProjectionMatrix()
     sky(w,h,y,run);walls(w,y);dust(y,run.time);hook(run,w/innerWidth)
     models.forEach((f,i)=>{
       const {model,mixer,tag,side}=f
-      const depth=fishDepth(i,run.depth)
-      if(f.depth!==depth){
+      const depth=stock[i].depth
+      if(f.run!==run){
+        f.run=run
         f.depth=depth;f.textWidth=0
-        tag.textContent=names[stock[i].id]+'  ·  '+depth+' м'
+        const block=blocked(run,i)
+        tag.classList.toggle('locked',block>=0)
+        tag.textContent=block>=0?'🔒 '+condition(run,block):names[stock[i].id]+'  ·  '+meters(depth)
       }
       const x=school(run,i),dy=-depth+.093*Math.sin(run.time*3+i)
       model.visible=depth<=run.limit&&Math.abs(dy-y)<h*.5+1.4
       caption(f,innerWidth*(.5+(x-camera.position.x)/w),innerHeight*(.5-(dy-y)/h),innerWidth/w,i===target||i===run.selected)
       if(!model.visible)return
       model.position.set(x,dy,0)
-      model.rotation.set(.11,(side<0?Math.PI:0)+.18*Math.sin(run.time*2+i),.058*Math.cos(run.time*2))
-      mixer.update(dt)
+      model.rotation.set(stock[i].id===14?.59:.11,(side<0?Math.PI:0)+.18*Math.sin(run.time*2+i),.058*Math.cos(run.time*2))
+      mixer.update(dt*(1+stock[i].rarity*.08))
     })
     renderer.render(scene,camera)
   }}

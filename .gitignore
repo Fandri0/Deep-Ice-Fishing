@@ -1,3 +1,6 @@
 /tmp/
 node_modules/
 /Ice-Brigade-*.zip
+
+/dist/
+.DS_Store
