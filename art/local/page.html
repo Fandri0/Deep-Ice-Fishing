@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Ледовая бригада · Бухта</title><style>/*CSS*/</style></head>
+<body>
+<canvas id="view"></canvas><canvas id="fx"></canvas>
+<div id="loading">Ледовая бригада<i></i></div>
+<main id="ui" hidden>
+  <div id="tags"></div>
+  <div id="depthControl" class="glass" hidden>
+    <b>0 м</b>
+    <div id="rail" role="slider" aria-label="Глубина крючка" aria-orientation="vertical" aria-valuemin="0" tabindex="0">
+      <div id="marks"></div><i id="thumb"></i>
+    </div>
+    <b id="bottomDepth"></b>
+  </div>
+  <div id="free" hidden>
+    <div class="wallet glass" data-icon="coin"><b id="balance">0</b><em id="rate"></em></div>
+    <div id="goal" class="glass" data-icon="star"><span id="task"></span></div>
+    <nav class="left" aria-label="Рыба">
+      <button id="base" data-icon="box"><span>Улов</span><b id="count"></b></button>
+      <button id="log" data-icon="book"><span>Журнал</span></button>
+    </nav>
+    <nav class="right" aria-label="Снаряжение">
+      <button id="shop" data-icon="rod"><span>Удочки</span></button>
+      <button id="train" data-icon="lift"><span>Глубина</span></button>
+    </nav>
+    <div id="stick"><i></i></div>
+    <div class="bottom"><button class="green big" id="cast" data-icon="float"><span>Ловить</span></button><small id="limit"></small></div>
+    <button id="prompt" hidden></button>
+  </div>
+  <div id="tools">
+    <button id="sound" aria-label="Звук" class="square"></button>
+    <button id="full" aria-label="На весь экран" class="square" data-icon="full"></button>
+    <button id="pause" aria-label="Пауза" class="square" data-icon="pause"></button>
+  </div>
+  <div id="meter" class="glass" hidden>
+    <div class="between"><span id="target"></span><b id="depth"></b></div>
+    <div class="bar"><div id="fill"></div></div>
+    <div id="reading"></div>
+  </div>
+  <div id="action" class="bottom" hidden>
+    <div id="signal" class="glass"></div>
+    <div class="row">
+      <button id="shallower" aria-label="Поднять крючок" title="Выше" data-icon="up"></button>
+      <button id="pull" class="big green"></button>
+      <button id="deeper" aria-label="Опустить крючок" title="Ниже" data-icon="down"></button>
+    </div>
+  </div>
+  <div id="lucky" class="bottom" hidden><strong id="bonus"></strong><button id="skip">К забросу</button></div>
+  <div id="training" class="bottom glass" hidden>
+    <div class="between"><h2 id="workout"></h2><em id="trainDepth"></em></div>
+    <div class="between"><div id="trainBars"></div><b id="trainProgress"></b><span id="trainReward"></span></div>
+    <span>Нажимай в зелёной зоне</span>
+    <div id="track"><i></i></div>
+    <div class="row"><button id="leaveTrain">Выйти</button><button class="big gold" id="hit" data-icon="lift">Поднять</button></div>
+  </div>
+  <div id="result" hidden>
+    <strong id="name"></strong><div id="record" hidden></div>
+    <div class="bottom"><div id="weight" class="glass"></div>
+      <div class="row"><button id="keep" data-icon="box">В ящик</button><button class="green" id="tank">В аквариум</button><button class="gold" id="sell"></button></div>
+    </div>
+  </div>
+  <div id="shade" hidden><section role="dialog" aria-modal="true" aria-labelledby="heading">
+    <div class="between head"><h2 id="heading"></h2><button class="square" id="close" data-icon="x" aria-label="Закрыть"></button></div>
+    <div id="content"></div>
+  </section></div>
+  <div id="toast" role="status" class="glass" hidden></div>
+</main>
+<script>window.addEventListener('error',function(){document.getElementById('loading').textContent='Не удалось запустить игру. Проверьте поддержку WebGL 2 в браузере.'})</script>
+<script type="module">/*GAME*/</script></body></html>

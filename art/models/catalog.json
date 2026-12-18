@@ -1,0 +1,282 @@
+[
+  {
+    "id": "angler",
+    "file": "angler.glb",
+    "title": "Рыбак",
+    "size": [
+      1.198,
+      1.8,
+      0.547
+    ],
+    "triangles": 9890,
+    "clips": [
+      "idle",
+      "walk",
+      "pull",
+      "hold"
+    ]
+  },
+  {
+    "id": "tractor",
+    "file": "tractor.glb",
+    "title": "Трактор",
+    "size": [
+      2.667,
+      3.09,
+      4.333
+    ],
+    "triangles": 15872,
+    "clips": [
+      "drive",
+      "haul"
+    ]
+  },
+  {
+    "id": "splinter",
+    "file": "splinter.glb",
+    "title": "Щепка",
+    "size": [
+      0.218,
+      0.28,
+      1.568
+    ],
+    "triangles": 2672,
+    "clips": [
+      "wind"
+    ]
+  },
+  {
+    "id": "tide",
+    "file": "tide.glb",
+    "title": "Прилив",
+    "size": [
+      0.218,
+      0.419,
+      1.658
+    ],
+    "triangles": 3220,
+    "clips": [
+      "wind"
+    ]
+  },
+  {
+    "id": "tug",
+    "file": "tug.glb",
+    "title": "Буксир",
+    "size": [
+      0.218,
+      0.38,
+      1.728
+    ],
+    "triangles": 3264,
+    "clips": [
+      "wind"
+    ]
+  },
+  {
+    "id": "amethyst",
+    "file": "amethyst.glb",
+    "title": "Аметист",
+    "size": [
+      0.218,
+      0.476,
+      1.808
+    ],
+    "triangles": 2926,
+    "clips": [
+      "wind"
+    ]
+  },
+  {
+    "id": "zenith",
+    "file": "zenith.glb",
+    "title": "Зенит",
+    "size": [
+      0.273,
+      0.391,
+      1.888
+    ],
+    "triangles": 4032,
+    "clips": [
+      "wind"
+    ]
+  },
+  {
+    "id": "hook",
+    "file": "hook.glb",
+    "title": "Крючок",
+    "size": [
+      0.141,
+      0.231,
+      0.031
+    ],
+    "triangles": 724,
+    "clips": []
+  },
+  {
+    "id": "perch",
+    "file": "perch.glb",
+    "title": "Окунь-полосатик",
+    "size": [
+      0.679,
+      0.351,
+      0.312
+    ],
+    "triangles": 1324,
+    "clips": [
+      "swim"
+    ]
+  },
+  {
+    "id": "snowball",
+    "file": "snowball.glb",
+    "title": "Снежок",
+    "size": [
+      0.44,
+      0.289,
+      0.322
+    ],
+    "triangles": 996,
+    "clips": [
+      "swim"
+    ]
+  },
+  {
+    "id": "needle",
+    "file": "needle.glb",
+    "title": "Медная игла",
+    "size": [
+      1.033,
+      0.233,
+      0.303
+    ],
+    "triangles": 992,
+    "clips": [
+      "swim"
+    ]
+  },
+  {
+    "id": "shovel",
+    "file": "shovel.glb",
+    "title": "Лопатонос",
+    "size": [
+      1.158,
+      0.451,
+      0.529
+    ],
+    "triangles": 1000,
+    "clips": [
+      "swim"
+    ]
+  },
+  {
+    "id": "snag",
+    "file": "snag.glb",
+    "title": "Коряжник",
+    "size": [
+      1.549,
+      0.661,
+      0.623
+    ],
+    "triangles": 1476,
+    "clips": [
+      "swim"
+    ]
+  },
+  {
+    "id": "carp",
+    "file": "carp.glb",
+    "title": "Янтарный карп",
+    "size": [
+      2.642,
+      1.525,
+      1.341
+    ],
+    "triangles": 2296,
+    "clips": [
+      "swim"
+    ]
+  },
+  {
+    "id": "pike",
+    "file": "pike.glb",
+    "title": "Щука-пила",
+    "size": [
+      2.382,
+      0.67,
+      0.747
+    ],
+    "triangles": 1200,
+    "clips": [
+      "swim"
+    ]
+  },
+  {
+    "id": "maple",
+    "file": "maple.glb",
+    "title": "Листохвост",
+    "size": [
+      1.404,
+      0.725,
+      0.638
+    ],
+    "triangles": 1212,
+    "clips": [
+      "swim"
+    ]
+  },
+  {
+    "id": "trainer",
+    "file": "trainer.glb",
+    "title": "Тренажёр",
+    "size": [
+      4,
+      2.691,
+      2.988
+    ],
+    "triangles": 8620,
+    "clips": [
+      "crank_turn",
+      "wind",
+      "tick"
+    ]
+  },
+  {
+    "id": "workshop",
+    "file": "workshop.glb",
+    "title": "Мастерская",
+    "size": [
+      5.1,
+      4.265,
+      3.696
+    ],
+    "triangles": 8708,
+    "clips": []
+  },
+  {
+    "id": "aquarium",
+    "file": "aquarium.glb",
+    "title": "Аквариум",
+    "size": [
+      3.6,
+      2.621,
+      1.999
+    ],
+    "triangles": 3112,
+    "clips": []
+  },
+  {
+    "id": "bay",
+    "file": "bay.glb",
+    "title": "Бухта",
+    "size": [
+      34.228,
+      8.039,
+      27.794
+    ],
+    "triangles": 19300,
+    "clips": [
+      "open"
+    ]
+  }
+]

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ледовая бригада · Мастерская</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#143251;font:16px system-ui, sans-serif;display:flex;height:100dvh;overflow:hidden;background:#e4f3f8}
+aside{width:280px;flex:none;background:#fbfdff;padding:25px 16px;overflow:auto;scrollbar-width:thin}
+h1{font-size:21px;letter-spacing:-.8px;margin:0 10px 23px}h1 b{color:#ec5527}
+h3,.micro{font-size:11px;letter-spacing:1.65px;font-weight:750;text-transform:uppercase;color:#537386;margin:21px 10px 7px}
+button{border:none;border-radius:9px;background:transparent;font:inherit;color:inherit;cursor:pointer;padding:8px 12px;font-weight:600}
+button:hover{background:#e4eff5}button.on{background:#17395a;color:#fff}
+nav button{display:block;width:100%;text-align:left;font-size:14px}nav span{font-weight:500;display:inline-block;width:31px;opacity:.62;font-variant-numeric:tabular-nums}
+main{flex:1;position:relative;min-width:0;overflow:hidden}canvas{width:100%;height:100%;display:block;touch-action:none}
+header,footer{position:absolute;left:4%;right:4%;pointer-events:none}
+header{top:4%}header.card{background:#fbfdfff2;width:fit-content;max-width:92%;padding:13px 17px;border-radius:15px}header.card h2{font-size:24px;margin:4px 0}h2{font-size:clamp(24px,3.2vw,48px);letter-spacing:-.04em;line-height:1.08;margin:6px 0 11px}
+.micro{margin:0;color:#1c7182}#meta{color:#456178;font-size:14px}
+footer{bottom:4%;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+footer>*{pointer-events:auto;background:#ffffffdd;border-radius:10px;padding:11px 15px;font-size:14px}
+select{border:0;color:#143251;font-weight:bold;max-width:100%}
+#reset{margin-left:auto}#mobile{display:none}
+@media(max-width:740px){body{flex-direction:column}aside{padding:10px 12px;width:100%;overflow:visible}h1,nav{display:none}#mobile{display:block;width:100%;background:#eef5fa;padding:12px}header{top:3%}footer{bottom:3%}footer>*{padding:10px 8px;font-size:12px}#reset{margin:0}#meta{font-size:12px}}
+</style>
+<aside><h1>Ледовая <b>бригада</b></h1><nav></nav><select id="mobile" aria-label="Модель"></select></aside>
+<main><canvas></canvas><header><div class="micro" id="tag"></div><h2></h2><div id="meta"></div></header><footer><select id="extra" aria-label="Оснащение"></select><select id="clip" aria-label="Анимация"></select><button id="play">Пауза</button><button id="reset">Исходный вид</button></footer></main>
+<script>/*DATA*/</script><script>/*CODE*/</script></html>

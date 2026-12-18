@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Ледовая бригада</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;overflow:hidden;touch-action:none;font:900 16px "Arial Black","Trebuchet MS",Arial,sans-serif;color:white;background:#81d9ff}
+[hidden]{display:none!important}
+#view, #fx{position:fixed;inset:0;width:100%;height:100%;display:block}#fx{pointer-events:none}
+button{font:inherit;color:inherit;border:3px solid #10233b;border-radius:17px;cursor:pointer;padding:12px 18px;background:linear-gradient(#49cbff,#1973e6);box-shadow:inset 0 3px #ffffff88,inset 0 -4px #0a3d8c3d,0 4px 0 #122442;transition:transform .12s;display:inline-flex;gap:9px;align-items:center;justify-content:center;text-shadow:0 2px #12305b}
+button:hover{filter:brightness(1.12);transform:translateY(-2px)}button:active{transform:translateY(3px)}
+svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px #102a5d88)}
+#ui{position:fixed;inset:max(17px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));pointer-events:none}
+#ui button,#panel,#stick{pointer-events:auto}
+#nav,#tools,#controls,#stageActions,#back{position:absolute;display:flex;gap:11px;align-items:center}
+#nav{top:0;left:0}#tools{right:0;top:0}
+.square{padding:10px;border-radius:15px;background:linear-gradient(#36527a,#172b4f);height:49px;width:49px}
+#controls,#stageActions{bottom:4px;left:50%;transform:translateX(-50%);white-space:nowrap}
+.big{font-size:clamp(18px,2vw,25px);padding:15px 28px;text-transform:uppercase;letter-spacing:.4px;-webkit-text-stroke:3px #15274a;paint-order:stroke fill;text-shadow:0 3px #15274a}
+.big svg{width:30px;height:30px}
+.gold{color:#17233c;background:linear-gradient(#fff68c,#ffb20f);text-shadow:0 1px #fff6a5;-webkit-text-stroke:0}
+#status,#result,#chance,#luck,#toast,#prompt,#loading{position:absolute;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap;pointer-events:none}
+#loading{top:46%;font-size:26px;text-shadow:0 2px 4px #154975}
+#status{top:0;background:#122b4df0;border:2px solid #ffffff8a;padding:9px 18px;border-radius:18px;font-size:clamp(15px,1.7vw,23px);box-shadow:0 4px 0 #10396d55}
+#status b{color:#ffdb4f;margin-right:12px}#progress{height:5px;background:#527998;border-radius:5px;overflow:hidden;margin-top:7px}
+#progress i{display:block;background:#5af4eb;height:100%;transform-origin:left}
+@media(min-width:801px) and (max-height:720px){body #list{gap:4px}body #list button{padding:5px 9px}body #panel{padding:11px}body #panel h2{margin-bottom:8px}}
+#panel{position:absolute;top:62px;left:0;width:min(400px,100%);max-height:calc(100% - 70px);overflow:auto;background:#11294cf7;border:3px solid #10213d;border-radius:20px;box-shadow:0 8px 30px #153a6566;padding:15px;touch-action:pan-y}
+@media(max-width:900px) and (max-height:540px){#panel{overscroll-behavior:contain}}
+#panel h2{font-size:19px;display:flex;justify-content:space-between;margin:2px 4px 14px}
+#panel small{color:#88dbee;font-size:13px}#list{display:grid;gap:7px}
+#list button{font-size:16px;padding:8px 10px;justify-content:flex-start;background:linear-gradient(#365986,#284a71);box-shadow:inset 0 2px #ffffff30;border:1px solid #6485ac;border-radius:11px;text-align:left}
+#list button.active{background:#006883;border-color:#58ffec}#list b{color:#ffe25d;font-size:14px;min-width:25px}#list svg{margin-left:auto;width:17px;height:17px}
+#series{width:100%;margin-top:12px}#help{font:600 15px/1.45 Arial;white-space:normal}
+#chance,#luck{top:7%;font-size:clamp(34px,5vw,72px)}#result{bottom:14%}
+.caption{font-family:"Arial Black",Arial,sans-serif;letter-spacing:-.045em;line-height:1.12;position:relative;color:#111526;-webkit-text-stroke:.15em #101528;text-shadow:0 .1em #0e1225;display:block}
+.caption:after{content:attr(data-t);position:absolute;inset:0;background:linear-gradient(white 8%,var(--color,#72eaff) 53%,var(--low,#1998ff) 94%);color:transparent;background-clip:text;-webkit-background-clip:text;-webkit-text-stroke:0;text-shadow:none}
+#rank{font-size:clamp(53px,7vw,108px)}#catchName,#total{margin:9px 0 0;font-size:clamp(17px,2vw,28px);-webkit-text-stroke:5px #131933;paint-order:stroke fill}
+#toast,#prompt{bottom:18%;font-size:17px;padding:9px 17px;background:#112b46e0;border-radius:12px}
+#prompt{bottom:14%;font-size:14px}
+#stick{position:absolute;bottom:3%;left:2%;width:112px;height:112px;border-radius:100%;background:#19467052;border:3px solid #fffc;display:none}
+#stick i{position:absolute;left:31px;top:31px;width:44px;height:44px;background:white;box-shadow:0 3px 0 #29508488;border-radius:100%}
+#back{bottom:0;right:0}
+.pop{animation:pop .45s both}@keyframes pop{0%{scale:.3;opacity:0}62%{scale:1.13}100%{scale:1}}
+@media(pointer:coarse){#stick{display:block}}
+@media(max-width:800px),(max-height:570px){
+ #ui{inset:11px 12px 16px}button{font-size:14px;padding:9px 12px;border-width:2px;border-radius:13px;gap:6px}
+ .square{width:41px;height:41px;padding:8px}svg{width:20px;height:20px}#tools,#controls,#stageActions{gap:7px}
+ .big{font-size:18px;padding:11px 14px}.big svg{width:24px;height:24px}
+ #panel{top:50px;max-height:calc(100% - 49px)}
+ #status{top:52px;padding:7px 12px;max-width:100%}#result{bottom:16%}
+ #chance,#luck{top:12%}#stick{scale:.82;transform-origin:bottom left}
+ #toast{font-size:14px;max-width:94%;white-space:normal}#stageActions button{font-size:13px}
+}
+@media(max-width:610px){#controls{flex-direction:column-reverse;gap:12px;bottom:0}#controls button{min-width:146px}#stageActions{bottom:0}#stageActions button{padding:10px 9px}#back{bottom:20px}#stageActions{gap:5px}#stageActions button{font-size:12px}#prompt{bottom:20%}#toast{bottom:23%}}
+@media(max-height:480px){#status{top:0}#chance,#luck{top:1%}#rank{font-size:40px}#catchName,#total{font-size:16px}#result{bottom:18%}#prompt{bottom:23%}#status{font-size:13px;padding:5px 8px}}
+@media(max-width:740px) and (max-height:480px){#status{top:48px;font-size:12px}#chance,#luck{top:14%;font-size:26px}#status #progress{display:none}}
+@media(max-width:370px){#stageActions button svg{display:none}#controls{left:60%}}
+</style></head>
+<body><canvas id="view"></canvas><canvas id="fx"></canvas>
+<div id="ui">
+<div id="loading">Ледовая бригада…</div>
+<div id="hud" hidden>
+<div id="status" hidden><b id="index"></b><span id="title"></span><div id="progress"><i></i></div></div>
+<div id="luck" hidden><span class="caption" data-t="PEARL LUCK">PEARL LUCK</span><div id="total">TOTAL LUCK ×1</div></div>
+<div id="chance" hidden></div>
+<div id="result" hidden><div id="rank"></div><div id="catchName"></div></div>
+<div id="stick"><i></i></div>
+<div id="controls"><button class="big gold" id="cast" data-icon="hook">Ловить</button><button id="all" data-icon="play">Все 9 этапов</button></div>
+<div id="stageActions" hidden><button id="again" data-icon="repeat">Повтор</button><button id="inspect" data-icon="eye">Осмотр</button><button id="next" class="gold" data-icon="next">Далее</button></div>
+<div id="back" hidden><button id="skip">Пропустить</button></div>
+<div id="prompt" hidden></div><div id="toast" hidden></div>
+<div id="nav"><button id="menu" data-icon="grid">Помощники</button></div>
+<div id="tools"><button class="square" id="home" title="К лунке" aria-label="К лунке" data-icon="home"></button><button class="square" id="hint" title="Управление" aria-label="Управление" data-icon="info"></button></div>
+<div id="panel" hidden><h2 id="heading"></h2><div id="list"></div><button id="series" class="gold" data-icon="play">Показать всю цепочку</button>
+<div id="help" hidden>WASD, стрелки или джойстик — ходьба. Потяните по экрану для поворота камеры. Колесо или два пальца меняют масштаб.<p>Пробел запускает ловлю. Клавиши 1–9 вызывают помощника. «Осмотр» приближает модель. Домик или Esc возвращает к лунке.</p>Демонстрация графики. Удача и редкость показаны для примера. Покупки и прокачка отключены.</div></div>
+</div></div><script type="module">/*GAME*/</script></body></html>
