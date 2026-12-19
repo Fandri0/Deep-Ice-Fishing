@@ -1,124 +1,143 @@
 import assert from 'node:assert/strict'
-import {fresh,collect,restoreProfile,trainHit,training,buy,award,place,sell,income,capacity,
-  start,descend,aimHook,strike,summon,reel,stock,rods,crew,cue,steer,blocked,expedite,tug} from './rules.mjs'
-const dt=1/60
-const mock=(p,kind=0)=>award(p,{phase:'won',kind,mult:1},()=>.5)
-const p=fresh(0)
-assert.equal(p.tanks.length,2)
-assert.equal(place(p,mock(p).id,0),true)
-for(const hours of [0,1,24,48]){
-  const copy=structuredClone(p)
-  assert.equal(collect(copy,hours*3600000),Math.min(24,hours)*3600)
-  assert.equal(collect(copy,hours*3600000),0)
-  assert.equal(collect(copy,-1000),0)
-}
-collect(p,60000)
-const second=mock(p)
-assert.ok(sell(p,second.id))
-assert.equal(sell(p,second.id),false)
-assert.equal(p.coins,120)
-assert.ok(buy(p,'rod',1)&&buy(p,'rod',0))
-assert.equal(p.coins,0)
-const legacy={...p,version:1,limit:30,tanks:[...p.tanks,null,null,null,null],records:{}}
+import {restoreProfile,restoreTraining,trainHit,fishDepth,capacity} from './rules.mjs'
+import {fresh,collect,award,place,sell,start,descend,aimHook,strike,summon,reel,stock,rods,expandTanks,income} from './rules.mjs'
+const dt=.016
+// A v0.1 save with two tanks and an incomplete journal must survive the migration.
+const legacy={...fresh(0),limit:30,tanks:[null,null]}
 delete legacy.trainingLevel
 delete legacy.trainingHits
-const upgraded=restoreProfile(legacy)
-assert.equal(upgraded.trainingLevel,2)
-assert.equal(upgraded.tanks.length,6)
-assert.equal(upgraded.records[0],p.tanks[0].weight)
-assert.deepEqual(restoreProfile(upgraded),upgraded)
-for(const bad of [{version:9},{coins:-1},{caught:0},{records:{16:1}},{records:[]},{trainingHits:3},
-  {tanks:[null]},{box:[null]},{box:[p.tanks[0]]},{box:[{...second,price:null}]},
-  {box:[{...second,id:'2'}]},{box:[{...second,kind:16}]},{box:[{...second,weight:0}]},{rod:3}]){
-  assert.throws(()=>restoreProfile({...legacy,...bad}))
+const first=award(legacy,{phase:'won',kind:0,mult:2},()=>.5)
+place(legacy,first.id,1)
+const second=award(legacy,{phase:'won',kind:1,mult:1},()=>.5)
+legacy.records={1:4.1}
+const restored=restoreProfile(JSON.parse(JSON.stringify(legacy)))
+assert.equal(restored.trainingLevel,2)
+assert.deepEqual(restored.tanks,[null,first,null,null,null,null])
+assert.deepEqual(restored.box,[second])
+assert.deepEqual(restored.records,{0:first.weight,1:4.1})
+assert.deepEqual(restoreProfile(structuredClone(restored)),restored)
+for(const bad of [
+  {owns:'0'}, {rod:2}, {coins:-1}, {caught:1}, {records:{8:1}}, {records:[]}, {trainingHits:3},
+  {tanks:[null]}, {box:[null]}, {box:[first]}, {box:[{...second,price:null}]},
+  {box:[{...second,id:'2'}]}, {box:[{...second,kind:8}]}, {box:[{...second,weight:0}]}
+])assert.throws(()=>restoreProfile({...structuredClone(legacy),...bad}))
+
+const returnAt=48*3600000+999
+assert.equal(collect(restored,returnAt),86400)
+assert.equal(collect(restored,returnAt+1),0)
+assert.equal(collect(restored,returnAt+1999),1)
+assert.equal(collect(restored,returnAt+2000),1)
+assert.equal(collect(restored,returnAt),0)
+assert.equal(restored.coins,86402)
+
+const full=fresh(0)
+for(let i=0;i<capacity;i++)award(full,{phase:'won',kind:0,mult:1})
+const delayed={phase:'won',kind:2,mult:3}
+assert.equal(award(full,delayed),undefined)
+assert.equal(full.caught,capacity)
+assert.ok(place(full,1,0))
+assert.equal(place(full,1,1),false)
+assert.equal(award(full,delayed).price,stock[2].price*3)
+assert.equal(full.box.length,capacity)
+
+const veteran={limit:60}
+restoreTraining(veteran)
+assert.equal(veteran.trainingLevel,4)
+for(let i=0;i<10000;i++){
+  assert.equal(trainHit(veteran),false)
+  assert.equal(trainHit(veteran),false)
+  assert.equal(trainHit(veteran),true)
 }
-const full=fresh()
-for(let i=0;i<capacity;i++)mock(full)
-assert.equal(mock(full),undefined)
-assert.equal(place(full,1,2),false)
-full.coins=3e5
-for(let i=2;i<6;i++)assert.ok(buy(full,'tank',i)&&!buy(full,'tank',i))
-for(let i=0;i<6;i++)assert.ok(place(full,i+1,i))
-assert.ok(place(full,7,5))
-assert.equal(full.box.at(-1).id,6)
-assert.equal(income(full),6)
-assert.equal(buy(full,'hangar',2),false)
-for(let i=1;i<=3;i++)assert.ok(buy(full,'hangar',i))
-const trainee=fresh()
-for(let i=0;i<3;i++)trainHit(trainee,true)
-assert.equal(trainee.limit,30)
-assert.equal(trainee.coins,6)
-const auto=start(trainee)
-for(let i=0;i<600;i++)descend(auto,dt)
-assert.equal(auto.kind,3)
-assert.equal(auto.need,1)
-for(let i=0;i<120;i++)trainHit(trainee)
-assert.equal(trainee.limit,200)
-assert.equal(training(trainee).next,undefined)
-const wait=start(fresh())
-aimHook(wait,-3,15)
-for(let i=0;i<360;i++)descend(wait,dt)
-assert.equal(wait.phase,'return')
-const broken=start(fresh())
-for(let i=0;i<300;i++)descend(broken,dt)
-assert.equal(broken.kind,0)
-for(let i=0;i<300;i++)reel(broken,dt,true)
-assert.equal(broken.phase,'lost')
-assert.equal(award(p,broken),undefined)
-const locked=start(trainee)
-assert.equal(blocked(locked,15),3)
-aimHook(locked,0,198,15)
-for(let i=0;i<1200;i++)descend(locked,dt)
-assert.equal(locked.kind,15)
-const attempt={...locked,phase:'call',stage:2}
-assert.equal(summon(attempt),false)
-assert.equal(attempt.phase,'locked')
-const cancelled={...auto,phase:'cancel'}
-reel(cancelled,100,true)
-assert.equal(award(p,cancelled),undefined)
-let longest=0
-for(const [kind,s] of stock.entries())for(let rod=0;rod<rods.length;rod++){
-  const profile={...fresh(0),limit:200,tractor40:true,hangar:3,rod,owns:[0,rod]}
-  const r=start(profile)
-  assert.equal(blocked(r,kind),-1)
-  aimHook(r,0,s.depth,kind)
-  for(let n=0;n<1500&&r.phase==='sink';n++)descend(r,dt)
-  if(s.depth>40){
-    assert.equal(r.phase,'bite')
-    descend(r,.6);strike(r);assert.equal(r.bonus,true)
-  }
-  assert.equal(r.kind,kind)
-  let seconds=0
-  while(r.phase!=='won'&&seconds<240){
-    const before=r.depth
-    if(r.phase==='call'||r.phase==='anchor'){
-      if(r.phase==='anchor'){assert.ok(cue(r).tracking);steer(r,cue(r).target)}
-      if(summon(r))assert.equal(summon(r),false)
-    }
-    const a=cue(r)
-    if(a.tracking)steer(r,a.target)
-    const b=cue(r)
-    const tap=!b.stuck&&['pass','pulse'].includes(b.skill)
-    const pull=b.window&&!b.surge&&!b.warning&&r.tension<.72&&(!tap||(!r.held&&r.burst===0))
-    if(r.phase==='arrive'){
-      assert.equal(expedite(r),false)
-      const seen={...r,seen:9}
-      assert.equal(expedite(seen),true)
-      const tension=r.tension
+assert.equal(veteran.limit,10060)
+assert.equal(veteran.trainingLevel,10004)
+const deep=start({...fresh(),limit:151})
+aimHook(deep,0,fishDepth(3,145),3)
+for(let i=0;i<1000;i++)descend(deep,dt)
+assert.equal(deep.kind,3)
+assert.equal(deep.phase,'pull')
+assert.equal(deep.depth,147)
+const shallow=start(fresh())
+aimHook(shallow,0,27,3)
+assert.equal(shallow.selected,-1)
+assert.equal(shallow.aim.depth,15)
+aimHook(shallow,0,7,0)
+descend(shallow,dt,1)
+assert.equal(shallow.selected,-1)
+assert.equal(shallow.aim,null)
+for(const [kind,s] of stock.entries()){
+  for(let rod=0;rod<rods.length;rod++){
+    const p=fresh(0)
+    p.rod=rod
+    p.limit=60
+    const r=start(p)
+    aimHook(r,0,s.depth,kind)
+    for(let n=0;n<500&&r.phase==='sink';n++)descend(r,dt)
+    assert.equal(r.kind,kind)
+    assert.equal(r.distance,s.depth)
+    for(let i=0;i<15000&&r.phase!=='won';i++){
+      const before=r.depth
+      if(r.phase==='call')summon(r)
       reel(r,dt,true)
-      assert.equal(r.tension,tension)
-    }else reel(r,dt,pull)
-    assert.ok(r.depth<=before)
-    seconds+=dt
+      assert.ok(r.depth<=before)
+    }
+    assert.equal(r.phase,'won',JSON.stringify(r))
+    assert.equal(r.stage+1,Math.max(0,s.helpers-rod))
+    const f=award(p,r)
+    assert.equal(award(p,r),undefined)
+    assert.ok(place(p,f.id,0))
+    assert.equal(collect(p,0),0)
+    assert.equal(collect(p,-3600000),0)
+    assert.equal(collect(p,3600000),s.rate*3600)
+    assert.equal(collect(p,3600000+48*3600000),s.rate*86400)
+    assert.equal(collect(p,3600000+48*3600000),0)
+    const next=award(p,{kind,phase:'won',mult:2})
+    place(p,next.id,0)
+    assert.deepEqual(p.box,[f])
+    assert.ok(sell(p,f.id))
+    assert.equal(sell(p,f.id),false)
+    assert.equal(p.coins,(86400+3600)*s.rate+s.price)
   }
-  assert.equal(r.phase,'won',JSON.stringify(r))
-  assert.equal(tug(r).floor,0)
-  assert.equal(r.stage+1,Math.max(0,s.resistance-1-rod))
-  if(kind===15&&rod===0)assert.equal(r.stage+1,crew.length)
-  longest=Math.max(longest,seconds)
-  const f=award(profile,r)
-  assert.equal(award(profile,r),undefined)
-  assert.ok(place(profile,f.id,0))
-  assert.equal(collect(profile,3600000),3600*s.rate)
 }
-console.log('80 fish/rod combinations, longest lift '+Math.ceil(longest)+' s, training, break, locks, storage and economy passed')
+const p=fresh()
+const run=start(p)
+for(let i=0;i<3000;i++)descend(run,dt)
+assert.equal(run.phase,'sink')
+assert.equal(run.depth,15)
+for(let i=0;i<80;i++)descend(run,dt,0,-1)
+const chosen=run.depth
+assert.ok(Math.abs(chosen-7)<.5)
+for(let i=0;i<3600;i++)descend(run,1)
+assert.equal(run.phase,'sink')
+assert.equal(run.depth,chosen)
+strike(run)
+assert.equal(run.kind,0)
+for(let i=0;i<500;i++)reel(run,dt,true)
+assert.equal(run.phase,'won')
+assert.equal(p.tanks.length,6)
+p.tanks=[null,null]
+for(let kind=0;kind<6;kind++){
+  if(kind===2)expandTanks(p)
+  const f=award(p,{phase:'won',kind,mult:1})
+  assert.ok(place(p,f.id,kind))
+}
+expandTanks(p)
+assert.deepEqual(p.tanks.map(f=>f.id),[1,2,3,4,5,6])
+assert.equal(income(p),24)
+const replacement=award(p,{phase:'won',kind:7,mult:1})
+assert.equal(place(p,replacement.id,6),false)
+assert.ok(place(p,replacement.id,5))
+assert.equal(income(p),39)
+assert.equal(p.box[0].id,6)
+const empty=start(p)
+aimHook(empty,0,30)
+for(let i=0;i<300;i++)descend(empty,dt)
+strike(empty)
+assert.equal(empty.phase,'sink')
+assert.equal(empty.depth,15)
+for(let i=0;i<300;i++)descend(empty,dt,0,-1)
+assert.equal(empty.depth,0)
+for(let i=0;i<300;i++)descend(empty,dt,0,1)
+assert.equal(empty.depth,15)
+console.log('40 fish/rod combinations, depth selection, manual strike, helpers, income, inventory and save migration passed')
+
+

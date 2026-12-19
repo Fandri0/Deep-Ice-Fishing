@@ -1,8 +1,0 @@
-{
-  "platforms": {},
-  "advertisement": {
-    "interstitial": {
-      "placements": [{ "id": "expedition_end" }]
-    }
-  }
-}

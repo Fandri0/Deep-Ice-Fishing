@@ -6,12 +6,7 @@
     "test": "node src/verify.mjs && node src/check.mjs",
     "build": "node src/build.mjs",
     "build:local": "node local/build.mjs",
-    "test:local": "npm run test:rules && npm run build:local && npm run build:playgama && node local/check.mjs",
-    "build:playgama": "node local/build.mjs --playgama",
-    "build:coop": "node local/build.mjs --coop",
-    "coop": "npm run build:coop && node local/server.mjs",
-    "typecheck": "node node_modules/typescript/bin/tsc --strict --noEmit --target es2022 --module nodenext local/fight.mts",
-    "test:rules": "npm run typecheck && node local/rules.test.mjs && node local/platform.test.mjs && node local/room.test.mjs"
+    "test:local": "node local/rules.test.mjs && node local/check.mjs"
   },
   "keywords": [],
   "author": "",
@@ -21,13 +16,6 @@
     "esbuild": "^0.28.2",
     "gltf-validator": "^2.0.0-dev.3.10",
     "playwright-core": "^1.66.0",
-    "three": "^0.181.2",
-    "ws": "^8.23.2"
-  },
-  "engines": {
-    "node": ">=24"
-  },
-  "devDependencies": {
-    "typescript": "~5.9.3"
+    "three": "^0.181.2"
   }
 }

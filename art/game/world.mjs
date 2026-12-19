@@ -88,7 +88,7 @@ export function segment(m,a,b,r){
  const d=b.clone().sub(a)
  m.position.copy(a).lerp(b,.5);m.scale.set(r,d.length(),r);m.quaternion.setFromUnitVectors(V(0,1,0),d.normalize())
 }
-export function world(scene,local=false,english=false){
+export function world(scene,local=false){
  let seed=781
  const rand=()=>((seed=seed*16807%2147483647)/2147483647)
  const batches={},entrance={},dummy=new T.Object3D(),walls=[]
@@ -336,7 +336,7 @@ export function world(scene,local=false,english=false){
  const label=texture(c=>{
   c.fillStyle=local?'#123366':'#663318';c.fillRect(0,0,512,160);c.fillStyle='#ffda64';c.textAlign='center'
   if(local){
-   c.font='900 85px Arial';c.textBaseline='middle';c.fillText(english?'TRAINING':'ТРЕНИРОВКА',256,85,471)
+   c.font='900 85px Arial';c.textBaseline='middle';c.fillText('ТРЕНИРОВКА',256,85,471)
   }else{
    c.font='900 51px Arial';c.fillText('ГЛУБИНА • 1',256,65)
    c.fillStyle='white';c.font='bold 44px Arial';c.fillText('100 монет',256,127)
@@ -353,7 +353,7 @@ export function world(scene,local=false,english=false){
  }
  const circle=mesh(rig,new T.RingGeometry(1.1,1.228,40),null,0,.056,3.654,new T.MeshBasicMaterial({color:0xffdf51}))
  circle.rotation.x=-pi/2
- const gate=texture(c=>{c.fillStyle='white';c.font='900 70px Arial';c.textAlign='center';c.fillText(english?'MY BASE':'МОЯ БАЗА',256,90,478)},512,128)
+ const gate=texture(c=>{c.fillStyle='white';c.font='900 70px Arial';c.textAlign='center';c.fillText('МОЯ БАЗА',256,90,478)},512,128)
  mesh(gateFront,new T.PlaneGeometry(3.533,.844),null,.12,3.562,-9.508,new T.MeshBasicMaterial({map:gate,transparent:true}))
  for(const [group,parts] of [[scene,batches],[gateFront,entrance]])for(let [type,arr] of Object.entries(parts)){
   const mat=type==='lamp'||type==='cloud'?new T.MeshBasicMaterial({fog:type!=='cloud'}):new T.MeshStandardMaterial({roughness:.63})

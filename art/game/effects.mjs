@@ -44,11 +44,8 @@ export function effects(scene){
   const m=mesh(scene,new T.CylinderGeometry(.115,1.148,1,12,1,true),null,0,0,0,new T.MeshBasicMaterial({color:0xfff5a6,transparent:true,blending:T.AdditiveBlending,depthWrite:false,opacity:.225}))
   spots.push(m)
  }
- let flakes=N
- return {line,rope,hoist,reduce(){
-  flakes=180;geo.setDrawRange(0,flakes);bits.count=56;bubbles.count=12
- },update(t,dt,stage,unit,end,power,splash,run){
-  for(let j=0;j<flakes;j++){
+ return {line,rope,hoist,update(t,dt,stage,unit,end,power,splash){
+  for(let j=0;j<N;j++){
    xyz[j*3]+=(.146+.218*Math.sin(t+j))*dt
    if(xyz[j*3]>30)xyz[j*3]=-30
    xyz[j*3+1]-=dt*(.817+j%7*.134)
@@ -59,10 +56,7 @@ export function effects(scene){
   beam.visible=flash.visible=energy;light.intensity=energy?power*25:0
   const color=stage===6?0x27ff81:stage===7?0x2cbaff:0xffb30d
   if(energy){
-   const aim=run&&stage===6?run.cursor*1.36:0
-   if(run&&stage===8)power*=run.burst>0?1.38:.48+.4*run.charge
-   flash.position.x=aim
-   segment(beam,V(aim,.023,0),end,(.78+Math.sin(t*14)*.07)*power)
+   segment(beam,V(0,.023,0),end,(.78+Math.sin(t*14)*.07)*power)
    rays.forEach(r=>r.material.color.setHex(color));flash.material.color.setHex(color)
    flash.scale.setScalar(6*power);light.color.setHex(color)
   }
@@ -73,7 +67,7 @@ export function effects(scene){
     segment(m,V(j?1.8:-1.8,.04,1),pt,1.312)
    }
   }
-  for(let j=0;j<bubbles.count;j++){
+  for(let j=0;j<22;j++){
    const f=(t*(.71+power*.77)+j*.543)%1,a=j*4.58+t*.4,r=.31+j%7*.143
    o.position.set(Math.cos(a)*r,.01+(1.12*power+.24)*Math.sin(pi*f),Math.sin(a)*r)
    o.scale.setScalar((.043+power*.044)*Math.sin(pi*f));o.updateMatrix();bubbles.setMatrixAt(j,o.matrix)
@@ -83,7 +77,7 @@ export function effects(scene){
   sea.visible=surge>.01;sea.scale.setScalar(.37+(t*1.64%1)*1.121);sea.material.opacity=surge*(1-t*1.64%1)
   bits.visible=surge>.01
   if(!bits.visible)return
-  for(let j=0;j<bits.count;j++){
+  for(let j=0;j<125;j++){
    let f=(t*(.935+j%5*.115)+j*.177)%1,a=j*1.93,r=.51+f*(1.03+(j%8)*.128)
    o.position.set(Math.cos(a)*r,.1+Math.sin(pi*f)*(.6+j%6*.246)*surge,Math.sin(a)*r)
    if(j>36&&stage>=0&&stage<2&&unit){
