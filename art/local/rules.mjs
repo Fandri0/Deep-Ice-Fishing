@@ -1,4 +1,5 @@
-// Fields are ordered by depth. Species indexes match the shared 3D catalog.
+import {variants,locations,localCatch} from './catalog.mjs'
+// Array indexes are persistent save IDs. Append new fish and rods, never reorder.
 export const stock = [
   // species, m, side, helpers, base weight in kg, price, income
   [0, 7, -1, 0, 1.2, 60, 1],
@@ -8,17 +9,43 @@ export const stock = [
   [3, 34, -1, 2, 125, 420, 6],
   [6, 42, 1, 3, 270, 650, 9],
   [4, 50, -1, 6, 840, 1300, 14],
-  [7, 58, 1, 9, 2150, 2700, 24]
+  [7, 58, 1, 9, 2150, 2700, 24],
+  [8, 3, -1, 0, .6, 40, 1],
+  [9, 10, -1, 1, 32, 145, 3],
+  [10, 15, -1, 0, 6, 105, 2],
+  [11, 23, 1, 2, 98, 320, 5],
+  [12, 30, -1, 3, 210, 510, 7],
+  [13, 38, 1, 4, 380, 860, 11],
+  [14, 46, -1, 5, 600, 1100, 13],
+  [15, 54, 1, 8, 1760, 2220, 20]
 ].map(([id,depth,side,helpers,kg,price,rate])=>({id,depth,side,helpers,kg,price,rate}))
+export const byDepth=stock.map((_,i)=>i).sort((a,b)=>stock[a].depth-stock[b].depth)
 export const rods = [
-  ['splinter','Щепка',0],['tide','Прилив',120],['tug','Буксир',540],
-  ['amethyst','Аметист',1450],['zenith','Зенит',3600]
-]
+  // model, title, price, reinforcements replaced, reeling bonus (%)
+  ['splinter','Щепка',0,0,0],['tide','Прилив',120,1,17],['tug','Буксир',540,2,34],
+  ['amethyst','Аметист',1450,3,51],['zenith','Зенит',3600,4,68],
+  ['flare','Искра',280,0,65],['reef','Коралл',900,1,90],
+  ['vortex','Вихрь',2400,2,125],['polar','Полярис',6200,5,100]
+].map(([id,name,cost,power,speed])=>({id,name,cost,power,speed}))
 export const capacity=8
 export const tankCount=6
-export const starterTrainer={hits:3,meters:1}
+export const starterTrainer={hits:3,meters:1,passSeconds:1.115}
+// The green band starts at 44%, halves its excess width every time
+// (level + 8) doubles, and approaches 14% for unlimited training.
+export function trainingEdge(level){
+  return .28+.15*(level-1)/(level+8)
+}
+// One point per crossing. Keep the tempo, but travel at constant speed through
+// the target and allow a late frame for input queued behind the WebGL render.
+export function trainingPass(time,level){
+  const {passSeconds}=starterTrainer,zoneStart=trainingEdge(level)
+  const cycle=time/passSeconds,beat=Math.floor(cycle),travel=.04+.92*(cycle-beat)
+  const position=beat%2?1-travel:travel
+  const early=travel<zoneStart,late=travel>1-zoneStart
+  return {beat,position,early,ready:!early&&!late,accepted:!early&&travel<=1-zoneStart+.92*.085/passSeconds}
+}
 export const fresh=(now=Date.now())=>({
-  version:1, coins:0, limit:15, rod:0, owns:[0], caught:0, records:{},
+  version:1, location:'bay', coins:0, limit:15, rod:0, owns:[0], fleet:[], caught:0, records:{},
   trainingLevel:1, trainingHits:0,
   box:[], tanks:Array(tankCount).fill(null), sound:true, stamp:now
 })
@@ -47,6 +74,9 @@ export function restoreProfile(p){
   const validWeight=weight=>Number.isFinite(weight)&&weight>0
   if(p?.version!==1||![p.coins,p.stamp,p.caught].every(n=>Number.isSafeInteger(n)&&n>=0))throw Error('Invalid profile')
   if(!Array.isArray(p.owns)||!p.owns.includes(p.rod)||!p.owns.every(i=>validIndex(i,rods)))throw Error('Invalid rods')
+  if(typeof p.location!=='string'||!Object.hasOwn(locations,p.location))p.location='bay'
+  p.fleet??=[]
+  if(!Array.isArray(p.fleet)||!p.fleet.every(i=>Number.isInteger(i)&&Object.hasOwn(variants,i)))throw Error('Invalid fleet')
   if(!Array.isArray(p.box)||p.box.length>capacity)throw Error('Invalid box')
   if(!p.records||typeof p.records!=='object'||Array.isArray(p.records))throw Error('Invalid journal')
   for(const [key,weight] of Object.entries(p.records)){
@@ -80,7 +110,7 @@ export function award(p,run,random=Math.random){
   run.phase='paid'
   const {kind,mult}=run, spec=stock[kind]
   const weight=Math.round(spec.kg*(.86+random()*.34)*10)/10
-  const item={id:++p.caught,kind,weight,price:spec.price*mult}
+  const item={id:++p.caught,kind,weight,price:spec.price*mult*(localCatch(p.location,spec.id)?2:1)}
   p.records[kind]=Math.max(p.records[kind]||0,weight)
   p.box.push(item)
   return item
@@ -134,7 +164,7 @@ export function strike(run){
   if(i<0)return
   run.kind=i
   run.distance=run.depth
-  run.need=Math.max(0,stock[i].helpers-run.rod)
+  run.need=Math.max(0,stock[i].helpers-rods[run.rod].power)
   run.phase='pull'
   run.time=0
 }
@@ -187,7 +217,7 @@ export function reel(run,dt,held){
     return
   }
   if(!held)return
-  const speed=(run.stage<0?1.72:4.3+run.stage*.45)*(1+run.rod*.17)
+  const speed=(run.stage<0?1.72:4.3+run.stage*.45)*(1+rods[run.rod].speed/100)
   run.depth=Math.max(floor,run.depth-speed*dt)
   if(run.depth===0)run.phase='won'
 }

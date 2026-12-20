@@ -1,8 +1,8 @@
 import {T,pi,tau,sides,V,ink,navy,steel,silver,white,milk,mint,teal,orange,yellow,gold,black,node,form,box,cyl,disk,ring,ball,bar,tube,plate,radial,motion,spin} from './forms.mjs'
 export const names=['splinter','tide','tug','amethyst','zenith']
-export function rod(i){
- const p=node(null,names[i]),g=node(p,'grip')
- const [shaft,trim,reel,edge,R,L]=[
+export function rod(i,custom){
+ const p=node(null,custom?.id??names[i]),g=node(p,'grip')
+ const [shaft,trim,reel,edge,R,L]=custom?.palette??[
  [0xd57c32,milk,orange,0xa5451d,.099,1.32],
  [0x184275,mint,teal,navy,.115,1.41],
  [0x314b60,yellow,yellow,ink,.142,1.48],

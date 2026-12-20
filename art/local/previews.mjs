@@ -12,10 +12,20 @@ export function previews(renderer,assets){
  const buffer=new Uint8Array(w*h*4),canvas=document.createElement('canvas')
  canvas.width=w;canvas.height=h
  const ctx=canvas.getContext('2d'),frame=ctx.createImageData(w,h)
- function make(id,isRod){
+ function make(id,type){
   const obj=assets[id].obj.clone()
   obj.scale.setScalar(1);obj.position.set(0,0,0)
-  if(isRod)obj.rotation.set(0,1.43,.64,'ZXY')
+  if(type==='vehicle'){
+   // Ignore the light sprites; their screen-facing bounds skew the thumbnail.
+   obj.children.filter(o=>o.isSprite).forEach(o=>obj.remove(o))
+   obj.rotation.set(.26,1.05,0)
+   if(obj.getObjectByName('pulley')){
+    const mixer=new T.AnimationMixer(obj)
+    mixer.clipAction(assets[id].clips.deploy.getClip()).play();mixer.setTime(3)
+    const hook=obj.getObjectByName('hook'),pulley=obj.getObjectByName('pulley')
+    hook.position.copy(obj.worldToLocal(pulley.getWorldPosition(new T.Vector3())));hook.position.y-=1
+   }
+  }else if(type==='rod')obj.rotation.set(0,1.43,.64,'ZXY')
   else obj.rotation.set(.11,.18,-.12)
   const box=new T.Box3().setFromObject(obj,true),size=box.getSize(new T.Vector3())
   const scale=Math.min((w-8)/size.x,(h-8)/size.y)
@@ -37,8 +47,8 @@ export function previews(renderer,assets){
    renderer.setRenderTarget(previous)
   }
  }
- return (id,isRod=false)=>{
-  if(!cache.has(id))cache.set(id,make(id,isRod))
+ return (id,type=false)=>{
+  if(!cache.has(id))cache.set(id,make(id,type))
   return '<img alt="" draggable="false" class="preview" src="'+cache.get(id)+'">'
  }
 }

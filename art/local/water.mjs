@@ -1,14 +1,14 @@
 import * as T from 'three'
 import {halo,mesh,segment,texture} from '../game/world.mjs'
-import {fish,names} from '../game/catalog.mjs'
+import {fish,names,localCatch} from './catalog.mjs'
 import {school,stock,nearby,fishDepth} from './rules.mjs'
 
 // Water is drawn straight to the display. The gradients below are in sRGB.
 function waterLight(scene){
   const mat=new T.ShaderMaterial({
-    uniforms:{depth:{value:0},clock:{value:0},size:{value:new T.Vector2()},cameraY:{value:0}},
+    uniforms:{region:{value:0},depth:{value:0},clock:{value:0},size:{value:new T.Vector2()},cameraY:{value:0}},
     vertexShader:'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.999,1.); }',
-    fragmentShader:`varying vec2 v; uniform float depth,clock,cameraY; uniform vec2 size;
+    fragmentShader:`varying vec2 v; uniform float depth,clock,cameraY,region; uniform vec2 size;
       void main(){
         vec2 p=(v-.5)*size;
         float y=p.y+cameraY;
@@ -18,6 +18,16 @@ function waterLight(scene){
         vec3 high=mix(vec3(.03,.91,.97),vec3(.06,.63,1.),twilight);
         high=mix(high,vec3(.42,.36,.99),abyss);
         low=mix(low,vec3(.16,.045,.42),abyss);
+        if(region==1.){
+          low=mix(vec3(.01,.24,.28),vec3(.02,.07,.17),twilight);
+          high=mix(vec3(.55,.91,.48),vec3(.02,.66,.63),twilight);
+        }else if(region==2.){
+          low=mix(vec3(.24,.08,.53),vec3(.075,.035,.28),twilight);
+          high=mix(vec3(.38,.72,1.),vec3(.68,.27,.87),twilight);
+        }else if(region==3.){
+          low=mix(vec3(.38,.08,.24),vec3(.12,.05,.22),twilight);
+          high=mix(vec3(.97,.51,.21),vec3(.84,.16,.31),twilight);
+        }
         float u=v.y*.87+.06;
         vec3 c=mix(low,high,u);
         // Sunbeams appear to diverge from the opening above.
@@ -36,14 +46,21 @@ function waterLight(scene){
   })
   const backdrop=mesh(scene,new T.PlaneGeometry(2,2),null,0,0,0,mat)
   backdrop.frustumCulled=false;backdrop.renderOrder=-2
-  return (w,h,y,run)=>{
+  return (w,h,y,run,location)=>{
+    mat.uniforms.region.value={bay:0,forest:1,aurora:2,volcano:3}[location]
     mat.uniforms.depth.value=run.depth;mat.uniforms.clock.value=run.time
     mat.uniforms.size.value.set(w,h);mat.uniforms.cameraY.value=y
   }
 }
 
 // Fixed pools keep the canyon continuous even below the first 60 m.
-function canyon(scene,rand){
+const waterPalettes={
+  forest:[0x033344,[0x075853,0x19555d],[0x9ceb40,0xffac20]],
+  aurora:[0x25185b,[0x392c9f,0x474ad4],[0x5dfff9,0xfc94fc]],
+  volcano:[0x351536,[0x572038,0x381d42],[0xff570c,0xffbe38]]
+}
+function canyon(scene,rand,location){
+  const palette=waterPalettes[location]
   const dodeca=new T.DodecahedronGeometry(1),prism=new T.CylinderGeometry(.46,1,1,5)
   const material=new T.MeshLambertMaterial({flatShading:true})
   const obj=new T.Object3D()
@@ -83,14 +100,31 @@ function canyon(scene,rand){
       for(let i=0;i<length;i+=1.25){
         const depth=i+start,y=-depth,x=s*(.3*Math.sin(.82*depth+s)+.15*rand())
         const zone=depth<18?0:depth<41?1:2
-        const shadow=[0x0756a1,0x103887,0x24236f][zone]
-        const stone=[[0x137fbd,0x0f99bf],[0x1354a4,0x116baa],[0x323495,0x4d3ea9]][zone]
-        const gem=[[0x1eefe9,0xbaffff],[0x6ba6ff,0x77ffdc],[0x9a68ff,0xff8cff]][zone]
+        const shadow=palette?.[0]??[0x0756a1,0x103887,0x24236f][zone]
+        const stone=palette?.[1]??[[0x137fbd,0x0f99bf],[0x1354a4,0x116baa],[0x323495,0x4d3ea9]][zone]
+        const gem=palette?.[2]??[[0x1eefe9,0xbaffff],[0x6ba6ff,0x77ffdc],[0x9a68ff,0xff8cff]][zone]
         add(dodeca,shadow,x+s*4.4,y,-8,5.3,4.1,s*.28)
         add(dodeca,stone[rand()<.5?0:1],x+s*1.47,y,-4,1.84,1.93+rand(),s*.28)
         if(depth<1.5||i%5!==(s>0?2.5:0))continue
         const branch=rand()
-        if(branch<.48){
+        if(location==='forest'){
+          // Broken trunks, forked roots and fans of underwater leaves.
+          const x0=x-s*.49
+          add(prism,0x613a34,x0,y-.22,-2.4,.43,3.83,s*.21)
+          for(let k=0;k<4;k++){
+            const y0=y+k*.68-1.42,x1=x0-s*(.4+k*.14)
+            add(prism,0x8e5732,x1,y0,-2.17,.142,1.52,s*1.03)
+            for(let j=0;j<3;j++)add(dodeca,gem[(k+j)%2],x1-s*.59,y0+.52,-2.04,.146,.51,s*(j*.62-.07))
+          }
+        }else if(location==='volcano'){
+          // Basalt chimneys with molten lips and rising sparks.
+          for(let k=0;k<3;k++){
+            const x1=x-k*s*.56,h=1.18+rand()*2.6
+            add(prism,stone[k%2],x1,y-.9,-2,.54,h)
+            add(prism,gem[k%2],x1,y-.9+h*.5,-2,.33,.213)
+            for(let j=0;j<4;j++)add(dodeca,gem[j%2],x1+.31*rand()-.16,y-.58+h*.5+.28*j,-1.89,.062,.1)
+          }
+        }else if(location==='aurora'||branch<.48){
           // Faceted ice crystals.
           for(let k=0;k<4;k++){
             const h=.75+rand()*1.16,a=s*(.16+k*.37)
@@ -193,7 +227,8 @@ export function underwater(assets,labels){
   scene.add(light,new T.HemisphereLight(0xf2ffff,0xa9d7ff,2.06))
   let seed=259
   const rand=()=>(seed=seed*16807%2147483647)/2147483647
-  const sky=waterLight(scene),walls=canyon(scene,rand),dust=bubbles(scene,rand)
+  const sky=waterLight(scene),dust=bubbles(scene,rand),canyons=new Map()
+  let current
   const hook=tackle(scene,assets.hook.obj)
   const models=stock.map(({id,depth,side},i)=>{
     const m=assets[fish[id]],model=m.obj.clone()
@@ -201,7 +236,7 @@ export function underwater(assets,labels){
     mixer.clipAction(Object.values(m.clips)[0].getClip()).play()
     scene.add(model)
     const size=new T.Box3().setFromObject(model,true).getSize(new T.Vector3())
-    const length=i<3?2.34:2.88
+    const length=depth<=19?2.34:2.88
     model.scale.setScalar(length/size.x)
     const tag=document.createElement('span')
     labels.append(tag);tag.textContent=names[id]+'  ·  '+depth+' м'
@@ -252,7 +287,17 @@ export function underwater(assets,labels){
     })
     return {x,depth,fish}
   }
-  return {width,pick,draw(run,dt,renderer){
+  return {width,pick,draw(run,dt,renderer,location){
+    if(current?.location!==location){
+      if(current)scene.remove(current.group)
+      if(!canyons.has(location)){
+        const group=new T.Group()
+        seed=259
+        canyons.set(location,{location,group,walls:canyon(group,rand,location)})
+      }
+      current=canyons.get(location);scene.add(current.group)
+      models.forEach(f=>{f.depth=-1})
+    }
     const w=width(),h=w*innerHeight/innerWidth
     if(!margins.bottom||run.time<=dt||w!==camera.right*2||h!==camera.top*2){
       measure()
@@ -264,13 +309,15 @@ export function underwater(assets,labels){
     const y=-run.depth+h*(T.MathUtils.lerp(end,start,offset)-.5),target=nearby(run)
     Object.assign(camera,{left:-w/2,right:w/2,top:h/2,bottom:-h/2})
     camera.position.set(-Math.max(0,margins.left*w/innerWidth-1),y,15);camera.updateProjectionMatrix()
-    sky(w,h,y,run);walls(w,y);dust(y,run.time);hook(run,w/innerWidth)
+    sky(w,h,y,run,location);current.walls(w,y);dust(y,run.time);hook(run,w/innerWidth)
     models.forEach((f,i)=>{
       const {model,mixer,tag,side}=f
       const depth=fishDepth(i,run.depth)
       if(f.depth!==depth){
         f.depth=depth;f.textWidth=0
-        tag.textContent=names[stock[i].id]+'  ·  '+depth+' м'
+        const special=localCatch(location,stock[i].id)
+        tag.classList.toggle('special',special)
+        tag.textContent=names[stock[i].id]+'  ·  '+depth+' м'+(special?'  ★×2':'')
       }
       const x=school(run,i),dy=-depth+.093*Math.sin(run.time*3+i)
       model.visible=depth<=run.limit&&Math.abs(dy-y)<h*.5+1.4

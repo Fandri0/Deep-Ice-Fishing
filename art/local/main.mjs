@@ -3,8 +3,9 @@ import {daylight} from './lighting.mjs'
 import {svg} from './icons.mjs'
 import {previews} from './previews.mjs'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
-import {stages,fish,names} from '../game/catalog.mjs'
-import {world,halo} from '../game/world.mjs'
+import {stages,fish,names,variants,machine,locations,localCatch} from './catalog.mjs'
+import {atlas} from './scenery.mjs'
+import {halo} from '../game/world.mjs'
 import {bloom} from '../game/bloom.mjs'
 import {effects,shells} from '../game/effects.mjs'
 const $=id=>document.getElementById(id), V=(...a)=>new T.Vector3(...a),pi=Math.PI,tau=pi*2
@@ -21,7 +22,7 @@ sun.shadow.normalBias=.019;sun.shadow.bias=-.00022;sun.shadow.camera.updateProje
 const ambient=new T.HemisphereLight(0xfffaff,0xb2d6ff,1.556)
 scene.add(ambient,sun,sun.target)
 const render=bloom(renderer,scene,camera,mobile)
-const lake=world(scene,true),fx=effects(scene),pearls=shells(scene),loader=new GLTFLoader()
+const selectLake=atlas(scene),fx=effects(scene),pearls=shells(scene),loader=new GLTFLoader()
 const assets={}
 async function load(id){
  const buffer=Uint8Array.from(atob(resources[id]),c=>c.charCodeAt(0)).buffer
@@ -46,7 +47,7 @@ const solarGlow=halo(assets.solar.obj,0,0,5.459,0xffb216,24)
 halo(assets.ufo.obj,0,-3,0,0x3fff8b,10)
 for(const s of [-1,1]){
  halo(assets.jet.obj,s*3.485,-.758,-6.1,0x22bbff,4)
- halo(assets.heli.obj,s*.732,-.824,3.345,0xffee91,1.682)
+ for(const id of ['heli','tandem'])halo(assets[id].obj,s*.732,-.824,3.345,0xffee91,1.682)
  halo(assets.dragon.obj,s*1.134,2.814,6.356,0x20cfff,1.252)
 }
 const player=assets.angler
@@ -57,7 +58,7 @@ const socket=player.obj.getObjectByName('rod_socket')
 let rod,tip
 function equip(){
  socket.clear()
- rod=assets[rods[profile.rod][0]]
+ rod=assets[rods[profile.rod].id]
  socket.add(rod.obj)
  rod.play()
  tip=rod.obj.getObjectByName('tip')
@@ -65,7 +66,7 @@ function equip(){
 const hookPos=o=>o.getWorldPosition(V())
 const overlay=$('fx'),ctx=overlay.getContext('2d')
 const state={mode:'free',stage:-1,time:0,yaw:0,pitch:0,zoom:1}
-let t=0,heroClip='',unit=null,catchModel=null,deploy=0,focus=V(),desired=V(),aim=V(),warm=0,boot=true
+let t=0,heroClip='',support=null,unit=null,catchModel=null,deploy=0,focus=V(),desired=V(),aim=V(),warm=0,boot=true
 const keys=new Set(),axis=new T.Vector2(),points=new Map(),particles=[]
 const ease=(a,b,x)=>T.MathUtils.smoothstep(x,a,b)
 function hero(c){
@@ -101,8 +102,8 @@ function drawStars(dt){
 
 import {arrival} from '../game/arrival.mjs'
 import {underwater} from './water.mjs'
-import {stock,rods,fresh,income,collect,award,place,sell,capacity,tankCount,restoreProfile,start,descend,aimHook,nearby,strike,summon,tug,reel} from './rules.mjs'
-import {starterTrainer,trainHit,fishDepth} from './rules.mjs'
+import {byDepth,stock,rods,fresh,income,collect,award,place,sell,capacity,tankCount,restoreProfile,start,descend,aimHook,nearby,strike,summon,tug,reel} from './rules.mjs'
+import {starterTrainer,trainingEdge,trainingPass,trainHit,fishDepth} from './rules.mjs'
 document.querySelectorAll('[data-icon]').forEach(e=>e.insertAdjacentHTML('afterbegin',svg(e.dataset.icon)))
 const water=underwater(assets,$('tags'))
 const key='ice-brigade-local-v1'
@@ -111,6 +112,8 @@ try{
  const raw=localStorage.getItem(key)
  if(raw)profile=restoreProfile(JSON.parse(raw))
 }catch{writable=false}
+let lake=selectLake(profile.location)
+fx.weather(lake.theme.weather)
 const offline=collect(profile)
 const num=n=>n.toLocaleString('ru-RU')
 const title=f=>names[stock[f.kind].id]
@@ -145,8 +148,10 @@ function refresh(){
  $('sound').innerHTML=svg(profile.sound?'sound':'mute')
  $('sound').setAttribute('aria-label',profile.sound?'Выключить звук':'Включить звук')
  $('count').hidden=!profile.box.length;$('count').textContent=profile.box.length
- $('limit').textContent=rods[profile.rod][1]+'  ·  до '+profile.limit+' м'
- const next=stock.find((s,i)=>!profile.records[i])
+ const placeName=locations[profile.location].name
+ document.title='Ледовая бригада · '+placeName
+ $('limit').textContent=placeName+' · '+rods[profile.rod].name+'  ·  до '+profile.limit+' м'
+ const next=stock[byDepth.find(i=>!profile.records[i])]
  $('task').textContent=!profile.caught?'Поймай первую рыбу':!next?'Все виды пойманы!':
    next.depth>profile.limit?'Тренируйся до '+next.depth+' м':'Новая рыба на '+next.depth+' м'
  save()
@@ -236,13 +241,43 @@ function inventory(tab='tanks'){
  modal('Моя база <em>+'+income(profile)+' ★/с</em>',html,tab,'box')
 }
 function shop(){
- modal('Удочки <em id="savings">'+num(profile.coins)+' ★</em>',rods.map(([id,name,cost],i)=>
-   entry(name,'Тяга '+(i+1)+'  ·  Скорость +'+i*17+'%',i===profile.rod?'<em class="equipped">'+svg('check')+'В руках</em>':
-    btn(profile.owns.includes(i)?'Взять':num(cost)+' ★','rod '+i,profile.owns.includes(i)?'green':'gold'),preview(id,true))).join('')+
-   '<p>Каждый уровень тяги заменяет одного помощника. Купленные удочки остаются у тебя.</p>','shop','rod')
+ const list=rods.map((r,i)=>({...r,i})).sort((a,b)=>a.cost-b.cost)
+ modal('Удочки <em id="savings">'+num(profile.coins)+' ★</em>',
+  '<p>Каждая единица тяги заменяет одного помощника. Скорость ускоряет подъём улова.</p>'+
+  list.map(({id,name,cost,power,speed,i})=>
+   entry(name,'Тяга '+power+' · Скорость +'+speed+'%',i===profile.rod?'<em class="equipped">'+svg('check')+'В руках</em>':
+    btn(profile.owns.includes(i)?'Взять':num(cost)+' ★','rod '+i,profile.owns.includes(i)?'green':'gold'),preview(id,'rod'))).join(''),'shop','rod')
+}
+function map(){
+ const cards=Object.entries(locations).map(([id,{name,special}])=>{
+   const here=id===profile.location
+   const list=special.map(key=>{
+     const species=fish.indexOf(key),depth=stock.find(s=>s.id===species).depth
+     return `<span>${names[species]} <b>${depth} м</b></span>`
+   }).join('')
+   return `<button class="destination ${id}" data-action="travel ${id}" aria-current="${here}">
+     <strong>${name}</strong><div>${list}</div><em>${here?'✓ Вы здесь':'Перейти →'}</em></button>`
+ }).join('')
+ modal('Карта рыбалки','<p>Переезды бесплатны. В каждой локации за указанные виды платят <em>вдвое больше</em>.</p><div class="atlas">'+cards+'</div>','atlas','map')
+}
+function travel(id){
+ if(id===profile.location){close();return}
+ profile.location=id;lake=selectLake(id);fx.weather(lake.theme.weather)
+ boot=true;home();sound(330,.43,880)
+ toast(locations[id].name)
+}
+function garage(){
+ const rows=Object.entries(variants).map(([key,alternative])=>{
+  const stage=Number(key),current=machine(profile.fleet,stage)[0]
+  const choices=[stages[stage],alternative].map(([id,name],option)=>
+    `<button class="vehicle" data-action="vehicle ${stage} ${option}" aria-pressed="${id===current}">${preview(id,'vehicle')}${name}${svg('check')}</button>`)
+  return `<div class="pair"><b>${stage+1}</b>${choices.join('')}</div>`
+ }).join('')
+ modal('Гараж','<p>Выбери машину для каждого вызова. Обе модели тянут одинаково. Для первого вызова поймай ежа-шара на 10 м со «Щепкой».</p>'+rows,'garage','truck')
 }
 function journal(){
- const grid=stock.map((s,i)=>{
+ const grid=byDepth.map(i=>{
+  const s=stock[i]
   const caught=profile.records[i],locked=s.depth>profile.limit
   return '<div class="species '+(caught?'known':locked?'locked':'')+'"><b>'+s.depth+' м</b>'+
     preview(fish[s.id])+(caught?names[s.id]:'???')+'<span>'+(caught?'Рекорд '+num(caught)+' кг':locked?svg('lock')+' Ещё '+(s.depth-profile.limit)+' м':'Можно поймать')+'</span></div>'
@@ -280,17 +315,26 @@ content.onclick=e=>{
  if(op==='base')inventory()
  if(op==='box')inventory('box')
  if(op==='log')journal()
+ if(op==='travel')travel(n)
  if(op==='take'&&profile.tanks[i]){
    if(profile.box.length>=capacity){toast('Освободи место в ящике');return}
    collect(profile);profile.box.push(profile.tanks[i]);profile.tanks[i]=null;populate();refresh();inventory()
  }
+ if(op==='vehicle'){
+   profile.fleet=profile.fleet.filter(index=>index!==i)
+   if(slot==='1')profile.fleet.push(i)
+   const pair=e.target.closest('.pair')
+   for(const button of pair.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.action===code))
+   sound();save()
+ }
  if(op==='rod'){
-   const cost=rods[i][2]
+   const scroll=shade.querySelector('section').scrollTop
+   const cost=rods[i].cost
    if(!profile.owns.includes(i)){
      if(profile.coins<cost){toast('Не хватает '+num(cost-profile.coins)+' ★');return}
      profile.coins-=cost;profile.owns.push(i)
    }
-   profile.rod=i;equip();sound();refresh();shop()
+   profile.rod=i;equip();sound();refresh();shop();shade.querySelector('section').scrollTop=scroll
  }
  if(!f)return
  if(op==='move')move(f)
@@ -304,7 +348,7 @@ function pause(){
   '</p><p>Регулируй глубину ползунком слева'+(mobile?'':' или колёсиком мыши')+'. Перемещай крючок '+(mobile?'пальцем':'мышью или WASD')+'. Выбери рыбу нажатием или подведи крючок и нажми «Подсечь». Время не ограничено.</p><p>После поклёвки удерживай «Тянуть». Если не хватает сил, вызови помощника и продолжай тянуть.</p><p>За тренировку открываются новые глубины. Шесть аквариумов на базе приносят монеты даже после выхода, до 24 часов.</p>')
 }
 $('pause').onclick=pause;$('base').onclick=()=>inventory(profile.box.length?'box':'tanks');$('shop').onclick=shop
-$('log').onclick=journal
+$('map').onclick=map;$('log').onclick=journal;$('garage').onclick=garage
 
 
 function enter(mode,{keepPosition=false}={}){
@@ -315,6 +359,8 @@ function enter(mode,{keepPosition=false}={}){
  resetInput();dismiss();$('ui').dataset.mode=mode
  state.mode=mode;state.stage=-1;state.time=state.yaw=state.pitch=0;state.zoom=1
  if(unit)scene.remove(unit.obj)
+ if(support)scene.remove(support.obj)
+ support=null;fx.backup();$('grade').hidden=true
  if(catchModel)scene.remove(catchModel.obj)
  unit=catchModel=null;particles.length=0
  for(const [id,m] of Object.entries({free:'free',lucky:'luck',training:'train',result:'catch',tags:'sink'}))$(id).hidden=mode!==m
@@ -379,13 +425,14 @@ function land(){
  $('name').textContent=title(item)
  $('record').hidden=item.weight<=previous
  $('record').textContent=previous?'Новый рекорд!':'Новый вид!'
- $('weight').textContent=kg(item)+'  ·  +'+value(item)+(run.mult>1?'  ·  цена ×'+run.mult:'')
+ $('weight').textContent=kg(item)+'  ·  +'+value(item)+(localCatch(profile.location,spec.id)?' · место ×2':'')+(run.mult>1?' · бонус ×'+run.mult:'')
  $('sell').textContent='Продать '+num(item.price)+' ★'
  sound(420,.66,1500)
 }
 $('sell').onclick=()=>sale(item,false);$('keep').onclick=home;$('tank').onclick=()=>move(item)
 $('cast').onclick=cast;$('skip').onclick=sink
 function updateTraining(){
+ track.style.setProperty('--edge',trainingEdge(profile.trainingLevel)*100+'%')
  $('workout').textContent='Уровень '+num(profile.trainingLevel)
  $('trainDepth').textContent=num(profile.limit)+' м'
  $('trainProgress').textContent=profile.trainingHits+' / '+starterTrainer.hits
@@ -394,34 +441,64 @@ function updateTraining(){
    bar.classList.toggle('done',i<profile.trainingHits)
  }
 }
+const track=$('track'),training=$('training'),trainHint=$('trainHint')
+let feedbackUntil=0
 function train(){
- enter('train');lastHit=-1
+ enter('train');lastHit=-1;feedbackUntil=0
  $('trainBars').innerHTML='<i></i>'.repeat(starterTrainer.hits)
- updateTraining()
+ updateTraining();drawTraining()
 }
-const marker=()=>.5-.46*Math.cos(state.time*2.82)
+function feedback(kind,text){
+ training.dataset.feedback=kind
+ if(trainHint.textContent!==text)trainHint.textContent=text
+}
+function drawTraining(){
+ const pass=trainingPass(state.time,profile.trainingLevel)
+ track.firstElementChild.style.left=pass.position*100+'%'
+ if(pass.beat===lastHit||state.time<feedbackUntil&&(!pass.ready||training.dataset.feedback==='good'))return
+ if(pass.ready)feedback('ready',mobile?'Сейчас! Нажми на шкалу':'Сейчас! «Поднять» или пробел')
+ else feedback('wait','Дождись зелёной зоны')
+}
 function hit(){
- const beat=Math.floor(state.time*2.82/pi)
- if(Math.abs(marker()-.5)>.18){sound(190,.14,90);toast('Попади в зелёную зону');return}
- if(beat===lastHit)return
- lastHit=beat;$('toast').hidden=true
+ if(state.mode!=='train'||!shade.hidden)return
+ const pass=trainingPass(state.time,profile.trainingLevel)
+ if(pass.beat===lastHit)return
+ if(!pass.accepted){
+   feedback('miss',pass.early?'Рано — дождись зелёной зоны':'Поздно — попробуй на обратном пути')
+   feedbackUntil=state.time+.32
+   sound(190,.14,90);return
+ }
+ lastHit=pass.beat;feedbackUntil=state.time+.4
  const leveled=trainHit(profile)
  updateTraining()
  if(leveled){
+   feedback('good','Новый уровень! +'+starterTrainer.meters+' м глубины')
    refresh();burst(32);sound(660,.4,1450)
-   toast('Уровень '+num(profile.trainingLevel)+'  ·  +'+starterTrainer.meters+' м')
  }else{
+   feedback('good','Точно! Жди следующего прохода')
    save();sound(420+120*profile.trainingHits,.21,990)
  }
 }
-$('train').onclick=train;$('hit').onclick=hit
+$('train').onclick=train
+for(const control of [track,$('hit')]){
+ // Score the press, not the release. Preserve keyboard and assistive activation.
+ control.onpointerdown=e=>{if(e.isPrimary&&e.button===0)hit()}
+ control.onclick=e=>{if(e.detail===0)hit()}
+}
 $('leaveTrain').onclick=()=>{enter('free',{keepPosition:true});refresh()}
+const grades=['Крупная!','Мощная!','Гигант!','Колосс!']
 function call(){
  if(run.phase!=='call')return
  summon(run);state.time=0;state.stage=run.stage
- if(unit)scene.remove(unit.obj)
- fx.hoist();fx.rope()
- const [id,,scale]=stages[run.stage]
+ // Keep the last ground unit hauling while its partner arrives.
+ if(support)scene.remove(support.obj)
+ support=run.stage<=3?unit:null
+ if(unit&&!support)scene.remove(unit.obj)
+ fx.backup();fx.rope()
+ if(run.stage!==3)fx.hoist()
+ const [id]=machine(profile.fleet,run.stage),scale=stages[run.stage][2]
+ $('grade').textContent=grades[run.stage]??''
+ $('grade').dataset.stage=run.stage
  unit=assets[id];unit.obj.scale.setScalar(scale);scene.add(unit.obj);unit.play()
  sound(110,.62,440);resetInput();gauge()
 }
@@ -455,7 +532,7 @@ let lastSignal=''
 function gauge(){
  const down=run.phase==='sink',callable=run.phase==='call',arrival=run.phase==='arrive'
  let label,signal
- $('target').textContent=down?(run.auto?'Спуск':'Глубина'):run.stage<0?names[stock[run.kind].id]:stages[run.stage][1]
+ $('target').textContent=down?(run.auto?'Спуск':'Глубина'):run.stage<0?names[stock[run.kind].id]:machine(profile.fleet,run.stage)[1]
  $('depth').textContent=num(Math.round(run.depth*10)/10)+' м'
  const progress=down?run.depth/run.limit:1-run.depth/run.distance
  $('fill').style.transform='scaleX('+progress+')'
@@ -471,7 +548,7 @@ function gauge(){
    if(run.selected>=0)signal='Крючок движется к рыбе'
    $('reading').textContent=mobile?'Глубина — ползунок слева':'Глубина — W / S или колесо мыши'
  }else if(callable){
-   signal='Нужна помощь!';label='Вызвать · '+stages[run.stage+1][1]
+   signal='Помощник '+(run.stage+2)+' из '+run.need;label='Вызвать · '+machine(profile.fleet,run.stage+1)[1]
  }else if(arrival){
    signal='Подключаем трос…';label=''
  }else{
@@ -484,6 +561,7 @@ function gauge(){
    if(callable)sound(590,.28,1180)
    lastSignal=signal
  }
+ $('grade').hidden=!arrival||!grades[run.stage]
  $('signal').textContent=signal
  $('pull').disabled=down&&run.depth>=run.limit&&!movingHook()&&nearby(run)<0
  $('pull').hidden=!label;$('pull').textContent=label
@@ -631,7 +709,7 @@ function logic(dt){
  const m=state.mode,held=pointer||keys.has('Space')
  $('pull').classList.toggle('held',held)
  if(m==='luck'&&state.time>2.65)sink()
- if(m==='train')$('track').firstElementChild.style.left=marker()*100+'%'
+ if(m==='train')drawTraining()
  if(m==='sink'){
    const steer=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'))
    const vertical=depthDir||(Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp')))
@@ -657,7 +735,7 @@ function update(dt){
    $('prompt').hidden=!near;$('prompt').textContent=(mobile?'':'E · ')+near
    const pos=player.obj.position
    const offset=V(camera.aspect<1?.64:1.47,1.46,-1.778).applyAxisAngle(V(0,1,0),state.yaw)
-   shot(pos.clone().add(offset),0,.218,camera.aspect<1?9.06:8.12)
+   shot(pos.clone().add(offset),camera.aspect<1&&profile.location==='forest'?-.24:0,profile.location==='bay'?.218:.126,camera.aspect<1?9.06:8.12)
  }
  if(m==='base'){
    // Frame both rows above the inventory.
@@ -674,7 +752,11 @@ function update(dt){
      shot(V(-.29,.87,1.18),.84,.353,Math.max(6.98,5.37/camera.aspect),false)
      splash=heroClip==='pull'?.37:.09
    }else{
-     const result=arrival({state,unit,solarGlow,fx,camera,shot},dt)
+     const result=arrival({state,unit,solarGlow,fx,camera,shot,paired:!!support},dt)
+     if(support){
+       if(state.stage<3)support.mixer.update(dt)
+       fx.backup(hookPos(support.obj.getObjectByName('tow_socket')),V(0,.09,0),.12,.049)
+     }
      deploy=result.deploy;end=result.end
    }
  }
@@ -706,7 +788,7 @@ function update(dt){
  focus.lerp(aim,f);camera.position.lerp(desired,f)
  camera.lookAt(focus);boot=false
  warm=T.MathUtils.lerp(warm,state.stage===8?1:0,1-Math.exp(-dt*2))
- lightScene(warm,camera.position.distanceTo(aim))
+ lightScene(warm,camera.position.distanceTo(aim),lake.theme)
  lake.update(t,camera,m==='base')
  drawStars(dt)
 }
@@ -719,7 +801,7 @@ function frame(ms){
  if(paused())return
  t+=dt;state.time+=dt
  logic(dt)
- if(state.mode==='sink'){water.draw(run,dt,renderer);return}
+ if(state.mode==='sink'){water.draw(run,dt,renderer,profile.location);return}
  update(dt);render(warm,dt)
 }
 equip();populate();home()

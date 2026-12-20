@@ -1,25 +1,41 @@
 import assert from 'node:assert/strict'
-import {restoreProfile,restoreTraining,trainHit,fishDepth,capacity} from './rules.mjs'
+import {restoreProfile,restoreTraining,trainHit,trainingEdge,trainingPass,starterTrainer,fishDepth,capacity} from './rules.mjs'
 import {fresh,collect,award,place,sell,start,descend,aimHook,strike,summon,reel,stock,rods,expandTanks,income} from './rules.mjs'
+import {locations,localCatch,fish} from './catalog.mjs'
 const dt=.016
 // A v0.1 save with two tanks and an incomplete journal must survive the migration.
 const legacy={...fresh(0),limit:30,tanks:[null,null]}
 delete legacy.trainingLevel
 delete legacy.trainingHits
+delete legacy.fleet
 const first=award(legacy,{phase:'won',kind:0,mult:2},()=>.5)
 place(legacy,first.id,1)
 const second=award(legacy,{phase:'won',kind:1,mult:1},()=>.5)
 legacy.records={1:4.1}
+delete legacy.location
 const restored=restoreProfile(JSON.parse(JSON.stringify(legacy)))
 assert.equal(restored.trainingLevel,2)
+assert.deepEqual(restored.fleet,[])
+assert.equal(restored.location,'bay')
+assert.equal(restoreProfile({...fresh(),location:'missing'}).location,'bay')
+assert.deepEqual(Object.values(locations).flatMap(l=>l.special).sort(),[...fish].sort())
+for(const location of Object.keys(locations)){
+  const p=restoreProfile({...fresh(),location})
+  for(const [kind,s] of stock.entries()){
+    const item=award(p,{phase:'won',kind,mult:3})
+    assert.equal(item.price,s.price*(localCatch(location,s.id)?6:3))
+    assert.ok(sell(p,item.id))
+  }
+}
+assert.deepEqual(restoreProfile({...fresh(),fleet:[0,1,2,3]}).fleet,[0,1,2,3])
 assert.deepEqual(restored.tanks,[null,first,null,null,null,null])
 assert.deepEqual(restored.box,[second])
 assert.deepEqual(restored.records,{0:first.weight,1:4.1})
 assert.deepEqual(restoreProfile(structuredClone(restored)),restored)
 for(const bad of [
-  {owns:'0'}, {rod:2}, {coins:-1}, {caught:1}, {records:{8:1}}, {records:[]}, {trainingHits:3},
+  {owns:'0'}, {rod:2}, {coins:-1}, {caught:1}, {fleet:[4]}, {fleet:[-1]}, {records:{[stock.length]:1}}, {records:[]}, {trainingHits:3},
   {tanks:[null]}, {box:[null]}, {box:[first]}, {box:[{...second,price:null}]},
-  {box:[{...second,id:'2'}]}, {box:[{...second,kind:8}]}, {box:[{...second,weight:0}]}
+  {box:[{...second,id:'2'}]}, {box:[{...second,kind:stock.length}]}, {box:[{...second,weight:0}]}
 ])assert.throws(()=>restoreProfile({...structuredClone(legacy),...bad}))
 
 const returnAt=48*3600000+999
@@ -40,6 +56,33 @@ assert.equal(place(full,1,1),false)
 assert.equal(award(full,delayed).price,stock[2].price*3)
 assert.equal(full.box.length,capacity)
 
+// Both directions use the same rendered target and a short late-input margin.
+for(let beat=0;beat<4;beat++){
+  const at=t=>trainingPass(beat*starterTrainer.passSeconds+t,1)
+  assert.equal(at(.1).accepted,false)
+  assert.equal(at(.86).ready,false)
+  assert.equal(at(.86).accepted,true)
+  assert.equal(at(.96).accepted,false)
+  let green=0
+  for(let i=0;i<1100;i++){
+    const pass=at(i/1000)
+    assert.equal(pass.beat,beat)
+    assert.equal(pass.ready,pass.position>=trainingEdge(1)&&pass.position<=1-trainingEdge(1))
+    if(pass.ready){assert.ok(pass.accepted);green++}
+  }
+  assert.ok(green>500)
+}
+assert.equal(trainingEdge(1),.28)
+for(let level=2;level<=10000;level++){
+  const edge=trainingEdge(level)
+  assert.ok(edge>trainingEdge(level-1)&&edge<.43)
+  for(const beat of [0,1]){
+    const at=x=>trainingPass((beat+(x-.04)/.92)*starterTrainer.passSeconds,level)
+    assert.equal(at(edge-.001).accepted,false)
+    assert.ok(at(edge+.001).ready&&at(.5).accepted)
+    assert.equal(at(1-edge+.001).ready,false)
+  }
+}
 const veteran={limit:60}
 restoreTraining(veteran)
 assert.equal(veteran.trainingLevel,4)
@@ -81,7 +124,7 @@ for(const [kind,s] of stock.entries()){
       assert.ok(r.depth<=before)
     }
     assert.equal(r.phase,'won',JSON.stringify(r))
-    assert.equal(r.stage+1,Math.max(0,s.helpers-rod))
+    assert.equal(r.stage+1,Math.max(0,s.helpers-rods[rod].power))
     const f=award(p,r)
     assert.equal(award(p,r),undefined)
     assert.ok(place(p,f.id,0))
@@ -95,7 +138,7 @@ for(const [kind,s] of stock.entries()){
     assert.deepEqual(p.box,[f])
     assert.ok(sell(p,f.id))
     assert.equal(sell(p,f.id),false)
-    assert.equal(p.coins,(86400+3600)*s.rate+s.price)
+    assert.equal(p.coins,(86400+3600)*s.rate+s.price*(localCatch(p.location,s.id)?2:1))
   }
 }
 const p=fresh()
@@ -138,6 +181,6 @@ for(let i=0;i<300;i++)descend(empty,dt,0,-1)
 assert.equal(empty.depth,0)
 for(let i=0;i<300;i++)descend(empty,dt,0,1)
 assert.equal(empty.depth,15)
-console.log('40 fish/rod combinations, depth selection, manual strike, helpers, income, inventory and save migration passed')
+console.log(stock.length*rods.length,'fish/rod combinations, depth selection, manual strike, helpers, income, inventory and save migration passed')
 
 

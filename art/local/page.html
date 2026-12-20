@@ -19,10 +19,12 @@
     <div id="goal" class="glass" data-icon="star"><span id="task"></span></div>
     <nav class="left" aria-label="Рыба">
       <button id="base" data-icon="box"><span>Улов</span><b id="count"></b></button>
+      <button id="map" data-icon="map"><span>Карта</span></button>
       <button id="log" data-icon="book"><span>Журнал</span></button>
     </nav>
     <nav class="right" aria-label="Снаряжение">
       <button id="shop" data-icon="rod"><span>Удочки</span></button>
+      <button id="garage" data-icon="truck"><span>Гараж</span></button>
       <button id="train" data-icon="lift"><span>Глубина</span></button>
     </nav>
     <div id="stick"><i></i></div>
@@ -47,12 +49,13 @@
       <button id="deeper" aria-label="Опустить крючок" title="Ниже" data-icon="down"></button>
     </div>
   </div>
+  <strong id="grade" hidden></strong>
   <div id="lucky" class="bottom" hidden><strong id="bonus"></strong><button id="skip">К забросу</button></div>
   <div id="training" class="bottom glass" hidden>
     <div class="between"><h2 id="workout"></h2><em id="trainDepth"></em></div>
     <div class="between"><div id="trainBars"></div><b id="trainProgress"></b><span id="trainReward"></span></div>
-    <span>Нажимай в зелёной зоне</span>
-    <div id="track"><i></i></div>
+    <span id="trainHint"></span>
+    <button id="track" aria-label="Поднять, когда бегунок в зелёной зоне"><i></i></button>
     <div class="row"><button id="leaveTrain">Выйти</button><button class="big gold" id="hit" data-icon="lift">Поднять</button></div>
   </div>
   <div id="result" hidden>

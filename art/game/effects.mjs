@@ -44,7 +44,10 @@ export function effects(scene){
   const m=mesh(scene,new T.CylinderGeometry(.115,1.148,1,12,1,true),null,0,0,0,new T.MeshBasicMaterial({color:0xfff5a6,transparent:true,blending:T.AdditiveBlending,depthWrite:false,opacity:.225}))
   spots.push(m)
  }
- return {line,rope,hoist,update(t,dt,stage,unit,end,power,splash){
+ return {weather(color){
+  snow.material.color.setHex(color??0xffffff)
+  snow.material.size=color?.137:.071
+ },line,rope,hoist,backup:strand(16,0x263041,2),update(t,dt,stage,unit,end,power,splash){
   for(let j=0;j<N;j++){
    xyz[j*3]+=(.146+.218*Math.sin(t+j))*dt
    if(xyz[j*3]>30)xyz[j*3]=-30

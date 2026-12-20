@@ -1,7 +1,8 @@
 import {chromium} from 'playwright-core'
 import assert from 'node:assert/strict'
 import {fileURLToPath} from 'node:url'
-import {stages} from '../game/catalog.mjs'
+import {stages,variants,fish,locations} from './catalog.mjs'
+import {rods,trainingEdge} from './rules.mjs'
 const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader']})
 const errors=[]
 try{
@@ -41,6 +42,33 @@ try{
   await page.goto(new URL('../../Ледовая бригада.html',import.meta.url).href)
   await page.waitForFunction(()=>!document.querySelector('main').hidden,undefined,{polling:100,timeout:10000})
   await step(3);await shot('home')
+  for(const id of ['forest','aurora','volcano','bay']){
+    await click('#map');assert.equal(await page.locator('.destination').count(),4)
+    if(id==='forest')await shot('map')
+    const card=`[data-action="travel ${id}"]`
+    if(touch)await page.touchscreen.tap(...await point(card))
+    else await page.mouse.click(...await point(card))
+    await step(3)
+    assert.ok((await get('#limit')).includes(locations[id].name))
+    if(id==='aurora'){
+      await page.reload();await page.waitForFunction(()=>!document.querySelector('main').hidden,undefined,{polling:100})
+      await step(2);assert.ok((await get('#limit')).includes(locations[id].name))
+    }
+    if(id==='bay')break
+    await click('#cast');await step(24)
+    assert.equal(await page.locator('#tags .special').count(),4)
+    assert.equal(await page.locator('#tags .special').first().textContent().then(s=>s.includes('★×2')),true)
+    await click('#pause');await click('[data-action="home"]');await step(2)
+  }
+  console.log('Travel, location bonuses and reload passed',touch)
+  await click('#log');assert.equal(await page.locator('.species').count(),fish.length);await shot('book');await click('#close')
+  await click('#shop');assert.equal(await page.locator('.entry').count(),rods.length);await shot('rods');await click('#close')
+  await click('#garage');await shot('garage')
+  assert.equal(await page.locator('.vehicle[aria-pressed=true]').count(),4)
+  for(const key of Object.keys(variants))await click(`[data-action="vehicle ${key} 1"]`)
+  await shot('fleet')
+  for(const key of Object.keys(variants))await click(`[data-action="vehicle ${key} 0"]`)
+  await click('#close')
   if(touch)await page.touchscreen.tap(...await point('#cast'))
   else await page.mouse.click(...await point('#cast'))
   await step(9);await shot('water')
@@ -78,15 +106,33 @@ try{
   await step(55);await page.mouse.up()
   await step(18);await shot('result')
   assert.equal(await page.locator('#keep').isVisible(),true)
-  await click('#tank');await step(20);await shot('base')
+  assert.match(await get('#sell'),/120/);await click('#tank');await step(20);await shot('base')
   await page.reload()
   await page.waitForFunction(()=>!document.querySelector('main').hidden,undefined,{polling:100})
   await step(2)
   assert.match(await get('#rate'),/1/)
   console.log('First catch + saved tank',touch)
-  await click('#train');await step(6);await shot('train')
-  for(let i=0;i<3;i++){if(i)await step(13);await click('#hit')}
+  const edge=()=>page.locator('#track').evaluate(el=>parseFloat(getComputedStyle(el).getPropertyValue('--edge'))/100)
+  await click('#train');await step(1)
+  assert.ok(Math.abs(await edge()-trainingEdge(1))<.00001)
+  await click('#hit');assert.match(await get('#trainHint'),/Рано/)
+  assert.equal(await get('#trainProgress'),'0 / 3')
+  await step(5);await shot('train')
+  assert.match(await get('#trainHint'),/Сейчас/)
+  // Press while green, release during the NEXT green crossing; no second score.
+  await page.mouse.move(...await point('#hit'));await page.mouse.down()
+  assert.equal(await get('#trainProgress'),'1 / 3')
+  await step(13);await page.mouse.up()
+  assert.equal(await get('#trainProgress'),'1 / 3')
+  if(touch)await page.touchscreen.tap(...await point('#track'))
+  else await page.mouse.click(...await point('#track'))
+  assert.equal(await get('#trainProgress'),'2 / 3')
+  await step(13)
+  if(touch)await page.touchscreen.tap(...await point('#hit'))
+  else await page.keyboard.press('Space')
+  assert.match(await get('#trainHint'),/Новый уровень/)
   assert.equal(await get('#trainDepth'),'16 м')
+  assert.ok(Math.abs(await edge()-trainingEdge(2))<.00001)
   assert.equal(await get('#trainProgress'),'0 / 3')
   assert.equal(await page.locator('#training').isVisible(),true)
   await step(5);await shot('trained')
@@ -104,6 +150,7 @@ try{
   await page.reload()
   await page.waitForFunction(()=>!document.querySelector('main').hidden,undefined,{polling:100})
   await click('#train')
+  assert.ok(Math.abs(await edge()-trainingEdge(3))<.00001)
   assert.equal(await get('#trainProgress'),'1 / 3')
   assert.equal(await get('#trainDepth'),'17 м')
   await click('#leaveTrain')
@@ -126,6 +173,9 @@ try{
   console.log('Tractor + sale + rod',touch)
   if(!touch){
     await click('#shop');await click('[data-action="rod 0"]');await click('#close')
+    await click('#garage')
+    for(const key of Object.keys(variants))await click(`[data-action="vehicle ${key} 1"]`)
+    await click('#close')
     await legacyDepth(60)
     await click('#train');await step(6);await click('#hit')
     await step(13);await click('#hit');await step(13);await click('#hit')
@@ -138,9 +188,10 @@ try{
     await page.keyboard.press('Space');await step(2)
     assert.match(await get('#target'),/Листохвост/)
     await page.keyboard.down('Space');await step(25);await page.keyboard.up('Space')
-    for(const [id,name] of stages){
+    for(const [stage,base] of stages.entries()){
+      const [id,name]=variants[stage]??base
       assert.match(await get('#pull'),/Вызвать/i)
-      await page.mouse.click(...await point('#pull'));await step(id==='crane'?48:31)
+      await page.mouse.click(...await point('#pull'));await step(stage===2?48:31)
       assert.equal(await get('#target'),name)
       await shot(id)
       await page.keyboard.down('Space');await step(29);await page.keyboard.up('Space')
@@ -161,7 +212,7 @@ try{
   })
   await page.reload()
   await page.waitForFunction(()=>!document.querySelector('main').hidden,undefined,{polling:100})
-  await click('#base');await step(3)
+  await click('#base');await click('[data-action="base"]');await step(3)
   assert.equal(await page.locator('.tankGrid>div').count(),6)
   assert.equal(await page.locator('.tankGrid button').count(),2)
   for(let i=3;i<=6;i++){

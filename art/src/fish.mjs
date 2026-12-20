@@ -19,7 +19,7 @@ const profiles=[
  [[0,.027,-.091,.069],[.103,.136,-.172,.132],[.208,.211,-.205,.18],[.337,.281,-.222,.206],[.433,.29,-.221,.202],[.565,.239,-.181,.168],[.688,.127,-.119,.112],[.778,.057,-.058,.051]],
  [[0,-.037,-.066,.024],[.097,.004,-.072,.051],[.222,.102,-.085,.088],[.37,.124,-.091,.102],[.59,.111,-.081,.084],[.745,.058,-.049,.05],[.805,.03,-.033,.028]],
  [[0,.037,-.044,.062],[.087,.144,-.119,.118],[.225,.201,-.155,.158],[.34,.169,-.144,.147],[.468,.07,-.063,.068],[.518,.045,-.041,.041]]]
-function body(parent,id,profile,base,dark,belly){
+export function body(parent,id,profile,base,dark,belly,pattern){
  const vert=[],rgb=[],n=12
  const slice=profile.map(([x,top,bot,w])=>Array.from({length:n},(_,k)=>{
   let a=(k+.5)*tau/n;return [x,(top+bot)/2+Math.cos(a)*(top-bot)/1.932,Math.sin(a)*w]
@@ -31,6 +31,7 @@ function body(parent,id,profile,base,dark,belly){
   if(id===0&&[3,5,7].includes(j)&&h>-.55)c=dark
   if(id===1&&j<=2&&h>-.1&&h<.86)c=dark
   if(id===3&&h<-.1)c=belly
+  if(pattern)c=pattern(j,h,c)
   tri(a[k],a[l],b[l],c);tri(a[k],b[l],b[k],c)
  })
  for(let j of [0,slice.length-1])for(let k=1;k<n-1;k++){

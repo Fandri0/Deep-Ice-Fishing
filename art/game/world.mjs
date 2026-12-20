@@ -1,7 +1,7 @@
 import * as T from 'three'
 
 const pi=Math.PI,tau=2*pi,V=(...a)=>new T.Vector3(...a)
-const ice=[0x6edbf9,0x42c8fb,0x82efff,0x54d0ff],snow=0xeff7ff,wood=0xd96a2b,bark=0x71312a,red=0xff2036,yellow=0xffba13,dark=0x112c57
+const defaultIce=[0x6edbf9,0x42c8fb,0x82efff,0x54d0ff],snow=0xeff7ff,wood=0xd96a2b,bark=0x71312a,red=0xff2036,yellow=0xffba13,dark=0x112c57
 export function texture(draw,w=256,h=w){
  const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h)
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t
@@ -88,7 +88,8 @@ export function segment(m,a,b,r){
  const d=b.clone().sub(a)
  m.position.copy(a).lerp(b,.5);m.scale.set(r,d.length(),r);m.quaternion.setFromUnitVectors(V(0,1,0),d.normalize())
 }
-export function world(scene,local=false){
+export function world(scene,local=false,theme={}){
+ const {ice=defaultIce,roof=snow,cabin=0x207bbe}=theme
  let seed=781
  const rand=()=>((seed=seed*16807%2147483647)/2147483647)
  const batches={},entrance={},dummy=new T.Object3D(),walls=[]
@@ -106,7 +107,7 @@ export function world(scene,local=false){
    block(c,x+u*Math.cos(ang)+v*Math.sin(ang),y,z+v*Math.cos(ang)-u*Math.sin(ang),.56*g,.19*g,.56*g,ang)
   }
  }
- const sky=mesh(scene,new T.SphereGeometry(160,28,18),null,0,0,0,new T.ShaderMaterial({
+ const sky=mesh(scene,new T.SphereGeometry(160,28,18),null,0,0,0,theme.sky?.()??new T.ShaderMaterial({
   side:T.BackSide,depthWrite:false,vertexShader:'varying vec3 v; void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:`varying vec3 v;void main(){
    vec3 d=normalize(v);
@@ -116,7 +117,7 @@ export function world(scene,local=false){
    gl_FragColor=vec4(blue+vec3(1.,.85,.49)*(.37*pow(sun,28.)+.9*pow(sun,300.)+smoothstep(.994,.995,sun)),1.);
   #include <colorspace_fragment>
   }`}))
- const under=mesh(scene,new T.PlaneGeometry(310,310),0x92e9ff,0,-.212,0)
+ const under=mesh(scene,new T.PlaneGeometry(310,310),theme.ice?.[0]??0x92e9ff,0,-.212,0)
  under.rotation.x=-pi/2
  under.material.transparent=true
  under.material.onBeforeCompile=shader=>{
@@ -244,7 +245,8 @@ export function world(scene,local=false){
    fence(x+3.451*s,z+4.628,3.084)
    block(wood,x+1.753*s,1.841,z+4.606,.473,3.752,.468)
    lantern(x+1.753*s,3.753,z+4.606,.478)
-   if(own&&local)tree(x+4.14*s,z+4.24,.69,true)
+   if(own&&theme.gate)theme.gate(block,x+4.14*s,z+4.24,s)
+   else if(own&&local)tree(x+4.14*s,z+4.24,.69,true)
    else tree(x+3.573*s,z+2.905,.879,true)
    batch=batches
   }
@@ -252,8 +254,8 @@ export function world(scene,local=false){
   block(bark,x,3.526,z+4.604,4.016,.568,.532)
   block(snow,x,3.862,z+4.604,4.229,.178,.677)
   batch=batches
-  block(own?0x207bbe:0xd94238,x,1.845,z-2.507,6.384,3.37,3.563)
-  for(let j=0;j<4;j++)block(snow,x,3.628+j*.391,z-2.507,7.259-j*1.662,.526,4.338)
+  block(own?cabin:0xd94238,x,1.845,z-2.507,6.384,3.37,3.563)
+  for(let j=0;j<4;j++)block(roof,x,3.628+j*.391,z-2.507,7.259-j*1.662,.526,4.338)
   block(bark,x,1.436,z-.689,1.168,2.454,.169)
   for(let s of [-1,1]){
    block(dark,x+2.081*s,2.128,z-.689,1.718,1.615,.186)
@@ -266,7 +268,11 @@ export function world(scene,local=false){
    block(0x21c2d8,x+s*2.542,.76,z+.134+k*1.66,2.16,.193,1.286)
   }
  }
- base(.12,-14.4,true);base(19,-22,false);base(-21,14,false)
+ base(.12,-14.4,true)
+ const animate=theme.landscape?.({scene,block,rand,lamp,fence,lantern,walls})
+ if(!theme.landscape)defaultLandscape()
+ function defaultLandscape(){
+ base(19,-22,false);base(-21,14,false)
  for(let j=0;j<34;j++){
   let a=tau*j/34,x=Math.sin(a)*34,z=Math.cos(a)*34,h=(5+rand()*9)*(Math.abs(x)<10?.52:.85)
   for(let k=0;k<4;k++){
@@ -312,6 +318,7 @@ export function world(scene,local=false){
    block(0x87b8db,x,h*.216+j*h*.326,z,14-j*4,h*.416,14-j*4,a)
    block(snow,x,h*(.436+j*.326),z,14.53-j*4,.762,14.53-j*4,a)
   }
+ }
  }
  const rig=new T.Group();scene.add(rig);rig.position.set(-6.6,0,-4.277)
  for(let s of [-1,1]){
@@ -373,6 +380,8 @@ export function world(scene,local=false){
  staticGlows.push(...scene.children.filter(o=>o.isSprite&&o.position.length()>13))
  return {walls,update(t,camera,inside=false){
   sky.position.copy(camera.position)
+  animate?.(t,camera)
+  if(sky.material.uniforms.clock)sky.material.uniforms.clock.value=t
   gateFront.visible=!inside
   staticGlows.forEach(o=>o.visible=!(camera.position.length()>12&&o.position.length()>13&&o.position.x*camera.position.x+o.position.z*camera.position.z>10*Math.hypot(camera.position.x,camera.position.z)))
   weight.position.y=1.94+.265*Math.sin(t*1.91)

@@ -14,6 +14,15 @@ const fish=`<path fill="#ff9a16" d="M25 22L30 11L41 21L51 19L59 12L58 34L48 29L2
  <path fill="#fffed0" stroke="none" d="M9 29Q25 31 44 27Q24 43 9 29Z"/>
  <path stroke="#0c75c4" d="M33 19L32 25M40 22L39 25"/><circle fill="white" cx="19" cy="24" r="5.4"/><circle fill="#12213e" stroke="none" cx="18" cy="24" r="2.7"/>`
 const stickers={
+ map:`<path fill="#ffdf76" d="M4 20L21 13L41 20L60 13V51L41 58L21 51L4 58Z"/>
+ <path fill="#67e58c" d="M4 33L21 25L41 39L60 24V51L41 58L21 51L4 58Z"/>
+ <path stroke="#2294ee" stroke-width="6" d="M7 39L21 36L41 48L57 38"/>
+ <path d="M21 13V51M41 20V58" opacity=".55"/>
+ <path fill="#ff4f32" d="M31 39Q16 24 16 17A15 15 0 1 1 46 17Q46 25 31 39Z"/><circle cx="31" cy="17" r="6" fill="white"/>`,
+ truck:`<path fill="#ffb814" d="M4 23H32V11H46L56 30L61 33V47H4Z"/>
+ <path fill="#65e7ff" d="M37 16H44L51 29H37Z"/><path stroke="#fff8cb" d="M9 29H25M54 37H58"/>
+ <path stroke="#e04a23" d="M6 36H28"/><circle cx="17" cy="47" r="11" fill="#324a74"/><circle cx="48" cy="47" r="11" fill="#324a74"/>
+ <circle cx="17" cy="47" r="6" fill="#ffdf62"/><circle cx="48" cy="47" r="6" fill="#ffdf62"/>`,
  star:`<path fill="#ff9500" d="M32 4L41 21L61 24L47 39L50 59L32 50L14 59L17 39L3 24L23 21Z"/>
  <path fill="#ffe62a" stroke="none" d="M32 8L40 23L57 25L44 36L47 52L32 44L17 52L20 36L7 25L25 23Z"/>
  <path stroke="#fffcb6" stroke-width="4" d="M15 27L26 25L32 14"/>`,

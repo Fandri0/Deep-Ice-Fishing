@@ -60,11 +60,11 @@ export function daylight({scene,sun,ambient,player,tank}){
  const gold=new T.Color(0xffbf44),peach=new T.Color(0xffe3a8)
  const horizon=new T.Color(0xffe08a)
  scene.fog=new T.Fog(0x93e2ff,11,62)
- return (warm,distance)=>{
-  sun.color.setHex(0xfff6e7).lerp(gold,warm)
-  sun.intensity=2.18+warm*.88
-  ambient.color.setHex(0xfffaff).lerp(peach,warm)
-  scene.fog.color.setHex(0x93e2ff).lerp(horizon,warm)
+ return (warm,distance,{sunColor=0xfff6e7,power=2.18,skyLight=0xfffaff,fog=0x93e2ff})=>{
+  sun.color.setHex(sunColor).lerp(gold,warm)
+  sun.intensity=power+warm*.88
+  ambient.color.setHex(skyLight).lerp(peach,warm)
+  scene.fog.color.setHex(fog).lerp(horizon,warm)
   // Keep haze behind the subject even during the long helper tracking shots.
   scene.fog.near=Math.max(11,distance+1)
   scene.fog.far=scene.fog.near+51+Math.max(0,distance-12)*.7
